@@ -15,13 +15,13 @@ function card() {
   const b = BORN[hero]; $('cn').textContent = L.name[hero]; $('cd').textContent = L.desc[hero];
   $('cl').innerHTML = [[U.lives, L.where[hero]], [U.chance, b ? f(U['ch_'+b[0]], { n: b[1] }) + (b[2] ? (/^zh/.test(H) ? '，' : /^ja/.test(H) ? '、' : ', ') + f(U.herd, { n: b[2] }) : '') : U.ch_v], [U.tame, L.tame[hero]], [U.wears, L.theme[hero]]].map(([a, c]) => `<dt>${a}</dt><dd>${c}</dd>`).join('');
   const S = window.Stage; if (!S) return; $('gear').innerHTML = ['rider','saddle','lantern','ejector'].filter(k => k === 'rider' || S.has(k)).map(k => `<button data-k="${k}" aria-pressed="${opt[k]}">${U[k]}</button>`).join('');
-  $('moves').innerHTML = S.anims().map(k => `<button data-k="${k}" aria-pressed="${k === anim}">${L.anim[k]}</button>`).join('') + `<i class="sep"></i><button data-k="!" aria-pressed="${S.paused}">${U.pause}</button>`;
+  $('moves').innerHTML = S.anims().map(k => `<button data-k="${k}" aria-pressed="${k === anim}">${L.anim[k]}</button>`).join('') + `<i class="sep"></i><button data-k="!" aria-pressed="${S.paused}">${U.pause}</button><button data-k="~" aria-pressed="${S.sound()}">${U.sound}</button>`;
 }
 const all = m => ({ head: m, body: m, legs: m, tail: m });
 function pick(n, m) { hero = n; if (m !== undefined) heroArm = m; press('hot', n); press('mats', heroArm); const S = window.Stage; if (S) { S.open(n, all(heroArm)); S.yaw = n === 'nether_draken' ? 82 : 42; const a = S.anims(); anim = a.includes('run') ? 'run' : a.includes('fly') ? 'fly' : a.includes('swim') ? 'swim' : 'idle'; S.play(anim); S.gear(opt); } card(); }
-on('hot', (k, b) => { pick(k); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
+on('hot', (k, b) => { if (window.Stage) Stage.wake(); pick(k); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
 on('mats', k => { heroArm = k; press('mats', k); if (window.Stage) Stage.armor(all(k)); });
-on('moves', (k, b) => { const S = window.Stage; if (k === '!') { S.paused = !S.paused; b.setAttribute('aria-pressed', S.paused); return; } anim = k; S.play(k); if (S.paused) { S.paused = false; } card(); });
+on('moves', (k, b) => { const S = window.Stage; if (k === '~') { S.sound(!S.sound()); b.setAttribute('aria-pressed', S.sound()); try { localStorage.setItem('sound', S.sound() ? '1' : '0'); } catch {} return; } S.wake(); if (k === '!') { S.paused = !S.paused; b.setAttribute('aria-pressed', S.paused); return; } anim = k; S.play(k); if (S.paused) { S.paused = false; } card(); });
 on('gear', k => { opt[k] = !opt[k]; Stage.gear(opt); card(); });
 document.querySelector('.gal').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick(b.dataset.k, b.dataset.m); document.querySelector(`#hot [data-k=${b.dataset.k}]`).scrollIntoView({ inline: 'center', block: 'nearest' }); $('hero').scrollIntoView(); };
 // ---- icones pintados com a cor do material, como o jogo faz
@@ -113,7 +113,7 @@ function place(inTable) { const S = window.Stage; if (!S) return; if (inTable) {
   try { await Promise.race([document.fonts.load(`500 32px ${FONT}`, 'Aã龙アह'), new Promise(k => setTimeout(k, 2500))]); } catch (e) {}
   crafts(); loot(); draw();
 })();
-try { window.Stage = makeStage($('stage')); $('msg').hidden = true; pick('war_wolf', 'iron'); } catch (e) { console.warn(e); $('msg').textContent = U.nogl; }
+try { window.Stage = makeStage($('stage')); try { if (localStorage.getItem('sound') === '0') Stage.sound(false); } catch {} $('msg').hidden = true; pick('war_wolf', 'iron'); } catch (e) { console.warn(e); $('msg').textContent = U.nogl; }
 const seen = {}; const io = new IntersectionObserver(es => { for (const e of es) seen[e.target.id] = e.intersectionRatio; const t = (seen.stage2 || 0) > .25; if (window.Stage) { if (t !== place.t) { place.t = t; place(t); } Stage.sleep = !((seen.stage || 0) > .02 || t); } }, { threshold: [0, .03, .26, .6] }); io.observe($('stage')); io.observe($('stage2')); place.t = false;
 window.UI = { pick, kind, T, draw };
 })();
