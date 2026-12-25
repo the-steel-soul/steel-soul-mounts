@@ -86,3 +86,26 @@ class Reins {
   }
 }
 const mix = (A, B, f) => { const o = {}; for (const b of new Set([...Object.keys(A), ...Object.keys(B)])) { o[b] = {}; for (const k of ['rotation','position']) { const x = (A[b]||{})[k] || [0,0,0], y = (B[b]||{})[k] || [0,0,0]; o[b][k] = x.map((v, i) => v + (y[i]-v)*f); } } return o; };
+// presos na galhada: hold_r e hold_l sao os pontos onde a ponta passa por baixo dos bracos
+class Captives {
+  constructor(onload) { this.c = [0,1].map(() => { const b = new Beast('captive', onload); b.group.visible = false; return b; }); }
+  add(parent) { this.c.forEach(b => parent.add(b.group)); }
+  update(beast, parent, m, u, L, clock) {
+    const on = !!(m.cap && beast.bones.hold_r); this.landed = false; this.c.forEach((b, i) => {
+      b.group.visible = on; if (!on) return; const s = i ? 1 : -1, bn = beast.bones[i ? 'hold_l' : 'hold_r'], q = i ? 'l' : 'r', T = clock + i*.37, sn = f => Math.sin(T*f*6.283);
+      beast.group.updateWorldMatrix(true, true); parent.updateWorldMatrix(true, false);
+      const P = parent.worldToLocal(bn.g.getWorldPosition(new THREE.Vector3())), pull = beast.bones.head.g.getWorldQuaternion(new THREE.Quaternion()), e = new THREE.Euler().setFromQuaternion(pull, 'YXZ'), at = m.at || 0, tau = (u-at)*L;
+      // o braco passa por cima da ponta: ombro 9 abaixo do gancho fica o tronco
+      const hang = () => { const o = new THREE.Vector3(0, -20.5, 0), r = new THREE.Euler(-e.x*.55, Math.PI, 0, 'YXZ'); return [P.clone().add(o.applyEuler(new THREE.Euler(e.x*.5, 0, 0))), r]; };
+      const kick = k => ({ c_leg_r: { rotation: [k*(18+26*sn(2.1)), 0, 0] }, c_leg_l: { rotation: [k*(18-26*sn(2.1)), 0, 0] }, c_arm_r: { rotation: [-k*(78+12*sn(2.6)), 0, k*-10] }, c_arm_l: { rotation: [-k*(78-12*sn(2.3)), 0, k*10] }, c_head: { rotation: [k*(8+8*sn(1.4)), k*14*sn(.9), 0] } });
+      const G = b.group; let pose;
+      if (m.cap === 'grab' && tau < 0) { G.position.set((i ? 1 : -1)*14.1, 0, -60); G.rotation.set(0, Math.PI, 0); pose = { c_arm_r: { rotation: [-86+3*sn(.8), 0, 0] }, c_arm_l: { rotation: [-86-3*sn(.8), 0, 0] }, c_leg_r: { rotation: [14*sn(1), 0, 0] }, c_leg_l: { rotation: [-14*sn(1), 0, 0] } }; }
+      else if (m.cap === 'toss' && tau >= 0) {
+        // solto no alto: arco para a frente, gira e cai
+        const p0 = b.p0 || (b.p0 = hang()[0]), vz = -92-i*16, vy = 112+i*14, g = 330, x = p0.x*(1+tau*.9); let y = p0.y+10+vy*tau-g*tau*tau/2; const tl = (vy+Math.sqrt(vy*vy+2*g*(p0.y+8)))/g, k = Math.min(tau, tl); y = Math.max(2, p0.y+10+vy*k-g*k*k/2); b.down = tau >= tl; if (b.down && !b.was) this.landed = G.position.clone(); b.was = b.down;
+        G.position.set(x*1, y, p0.z+vz*k); const a = Math.min(1, k/tl); G.rotation.set(-Math.PI/2*a-6.283*a, Math.PI, 0, 'YXZ'); pose = b.down ? { c_arm_r: { rotation: [-150, 0, -20] }, c_arm_l: { rotation: [-160, 0, 24] } } : kick(1.3);
+      } else { b.p0 = null; b.was = false; const [p, r] = hang(); G.position.copy(p); G.rotation.copy(r); const f = m.cap === 'grab' ? Math.min(1, tau/.12) : 1; pose = kick(f < 1 ? .4+.6*f : 1); }
+      b.pose(pose);
+    });
+  }
+}

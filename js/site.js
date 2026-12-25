@@ -9,7 +9,7 @@ const num = v => (Math.round(v*10)/10).toLocaleString(H), sv = (k, v) => { const
 const chips = (e, pr) => `<div class="chips">${pr === undefined ? '' : `<span class="pr">${U.prot} ${pr}</span>`}${e.map(([k, v]) => `<span class="${v < 0 ? 'bad' : ''}">${sl(k, v)}</span>`).join('')}</div>`;
 function traits(parts) { const pts = {}, st = {}, sp = []; for (const p of P) if (parts[p]) pts[parts[p]] = (pts[parts[p]] || 0) + PT[p]; for (const m in pts) { for (const [k, v] of MAT[m][3]) st[k] = (st[k] || 0) + v*pts[m]; if (MAT[m][4] && pts[m] >= 3) sp.push(MAT[m][4]); } return { st, sp }; }
 // ---- ficha da montaria
-const BORN = { war_buffalo: ['a',10,'2–4'], terror_bird: ['a',10,'2–4'], war_ram: ['a',15,'2–4'], war_wolf: ['a',6,'2–4'], great_stag: ['a',8,'1–3'], sand_scorpion: ['a',15], war_turtle: ['a',17], war_eagle: ['a',13,'1–2'], nether_draken: ['m',13], giant_spider: ['m',8], night_scorpion: ['m',8], war_horse: ['h',10] };
+const BORN = { war_buffalo: ['a',10,'2–4'], terror_bird: ['a',10,'2–4'], war_ram: ['a',15,'2–4'], war_wolf: ['a',6,'2–4'], great_stag: ['a',8,'1–3'], giant_elk: ['a',5], sand_scorpion: ['a',15], war_turtle: ['a',17], war_eagle: ['a',13,'1–2'], nether_draken: ['m',13], giant_spider: ['m',8], night_scorpion: ['m',8], war_horse: ['h',10] };
 let hero = 'war_wolf', heroArm = 'iron', anim = 'idle'; const opt = { rider: true, saddle: true, lantern: true, ejector: true };
 function card() {
   const b = BORN[hero]; $('cn').textContent = L.name[hero]; $('cd').textContent = L.desc[hero];

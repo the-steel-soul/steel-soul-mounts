@@ -8,6 +8,7 @@ const INFO = {
   war_buffalo: ['#9fc6dc',['#7f9a4a','#8ba754','#728b41'],140,21],
   terror_bird: ['#e2c88c',['#a59a4c','#b1a656','#978c43'],140,26],
   great_stag: ['#a7c6b6',['#5b7a43','#67874b','#50703c'],165,34],
+  giant_elk: ['#b3c7cb',['#5f7350','#6b7f5a','#546747'],205,30],
   war_horse: ['#a9d2ec',['#6f9a4a','#7ba754','#658d43'],165,32],
   giant_spider: ['#4a5560',['#6c6c6c','#787878','#606060'],150,17],
   sand_scorpion: ['#f0cf96',['#dcc98e','#e6d59c','#cfbb7f'],175,24],
@@ -29,7 +30,7 @@ const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 3000), amb = new THREE.AmbientLight(0xffffff, .74), sun = new THREE.DirectionalLight(0xffffff, .5); sun.position.set(3, 6, -4); scene.add(amb, sun);
 const holder = new THREE.Group(); scene.add(holder);
 const holderOut = 0;
-const riderB = new Beast('rider'), reins = new Reins(scene);
+const riderB = new Beast('rider'), reins = new Reins(scene), caps = new Captives(); caps.add(holder);
 // chao em pixel, arvores/pedras de cubos que passam para dar velocidade
 const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gt = new THREE.CanvasTexture(gc); gt.magFilter = gt.minFilter = THREE.NearestFilter; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(24, 24);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1536, 1536), new THREE.MeshLambertMaterial({ map: gt })); ground.rotation.x = -Math.PI/2; scene.add(ground);
@@ -106,11 +107,12 @@ function frame(dt) {
   const alt = m.alt || 0, wt = !!m.water, sp = (m.speed || 0)*16; scroll += (rest ? sp*.4 : sp)*dt;
   holder.position.y = alt; holder.rotation.x = m.wall ? Math.PI/2 : 0; if (m.wall) holder.position.set(0, 58, 0); wall.visible = !!m.wall; wall.material.map.offset.y = m.wall ? scroll/64 : 0;
   const deep = m.water === 2, gy = deep ? 0 : wt ? -46 : 0; ground.position.y = gy; water.visible = wt && !deep; water.position.y = 11.5; rocks.position.y = gy;
+  caps.update(beast, holder, m, rest ? 1+(t-L)/L : u, L, clock); if (caps.landed) for (let i = 0; i < 12; i++) spawn('dust', V.copy(caps.landed).add(holder.position), new THREE.Vector3((Math.random()-.5)*70, 14+Math.random()*24, (Math.random()-.5)*70), .5, 4, 60);
   reins.update(beast, riderB, opt.saddle, riderB.group.visible);
   const g = m.wall ? 0 : scroll; gt.offset.y = g/64; rocks.children.forEach(r => { r.userData.z ??= r.position.z; r.position.z = ((r.userData.z+g+450) % 900+900) % 900-450; r.visible = !m.wall; });
   const big = cur === 'happy_ghast'; shadow.visible = !m.wall && (!wt || deep); shadow.position.y = .3; shadow.scale.setScalar(big ? 2.7 : alt ? 1.5 : 1.05);
   if (!rest) fx(m, u, dt); snort(m.snort, clock-t0, dt); last = rest ? 1 : u; tick(dt);
-  const D = INFO[cur], por = Math.max(1, 1.15/cam.aspect), far = /leap|jump|dive|takeoff|swoop/.test(anim), ry = P.root && P.root.position ? P.root.position[1] : 0, d = D[2]*zoom*por*(m.wall ? 1.45 : far ? 1.42 : alt > 20 ? 1.2 : 1.12), y = yaw*R, p = pitch*R, cy = m.wall ? 62 : D[3]+alt+8+(far ? Math.max(0, ry)*.6 : 0);
+  const D = INFO[cur], por = Math.max(1, 1.15/cam.aspect), far = /leap|jump|dive|takeoff|swoop|gore|toss/.test(anim), ry = P.root && P.root.position ? P.root.position[1] : 0, d = D[2]*zoom*por*(m.wall ? 1.45 : far ? 1.42 : alt > 20 ? 1.2 : 1.12), y = yaw*R, p = pitch*R, cy = m.wall ? 62 : D[3]+alt+8+(far ? Math.max(0, ry)*.6 : 0);
   cam.position.set(Math.sin(y)*Math.cos(p)*d, Math.max(4, cy+Math.sin(p)*d), -Math.cos(y)*Math.cos(p)*d); if (m.wall) cam.position.set(Math.sin(y+1.1)*Math.cos(p)*d, cy+Math.sin(p)*d, Math.abs(Math.cos(y+1.1)*Math.cos(p)*d)+10); cam.lookAt(0, cy, 0); ren.render(scene, cam);
 }
 
