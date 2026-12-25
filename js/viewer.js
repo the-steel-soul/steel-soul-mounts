@@ -109,3 +109,21 @@ class Captives {
     });
   }
 }
+// risco de ar na ponta das asas: a ponta deixa pontos que ficam para tras; a linha afina ate sumir
+class Trails {
+  constructor(scene) { this.life = .42; this.p = [[], []]; const g = new THREE.BoxGeometry(1, 1, 1); this.m = [.9, .62, .34].map(o => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthWrite: false }));
+    this.s = [0,1].map(() => Array.from({ length: 34 }, () => { const e = new THREE.Mesh(g, this.m[0]); e.visible = false; scene.add(e); return e; })); }
+  update(beast, t, u, speed, dt) {
+    const on = t && u >= t.frm && u <= t.to && beast.bones.wing3_r, V = new THREE.Vector3(), th = beast.bones.body ? Math.max(0, -beast.bones.body.g.rotation.x) : 0;
+    ['r','l'].forEach((q, i) => { const P = this.p[i], back = speed*1.15*dt;
+      for (const o of P) { o.age += dt; o.v.z += back*Math.cos(th*.8); o.v.y += back*Math.sin(th*.8); }
+      while (P.length && P[P.length-1].age > this.life) P.pop();
+      if (dt > 0) for (let a = 1; a+1 < P.length; a++) P[a].v.lerp(V.copy(P[a-1].v).add(P[a+1].v).multiplyScalar(.5), .35);
+      if (on) { const w = beast.bones['wing3_'+q].g; w.updateWorldMatrix(true, false); if (dt > 0 || !P.length) P.unshift({ v: w.localToWorld(new THREE.Vector3((i ? -1 : 1)*t.at[0], t.at[1], t.at[2])), age: 0 }); }
+      // no maximo um ponto por trecho: em tela rapida os pontos sobram
+      const n = this.s[i].length, step = Math.max(1, Math.ceil((P.length-1)/n)); let k = 0;
+      for (let a = 0; a+1 < P.length && k < n; a += step, k++) { const A = P[a], B = P[Math.min(a+step, P.length-1)], e = this.s[i][k], f = A.age/this.life, L = A.v.distanceTo(B.v); e.visible = L > .01; if (!e.visible) continue;
+        e.position.copy(A.v).add(B.v).multiplyScalar(.5); const w = Math.max(.25, 1.05*(1-f)); e.scale.set(w, w, L+.3); e.up.set(0, 1, 0); e.lookAt(V.copy(B.v)); e.material = this.m[f < .4 ? 0 : f < .72 ? 1 : 2]; }
+      for (; k < n; k++) this.s[i][k].visible = false; });
+  }
+}

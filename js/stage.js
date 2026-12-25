@@ -30,7 +30,7 @@ const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 3000), amb = new THREE.AmbientLight(0xffffff, .74), sun = new THREE.DirectionalLight(0xffffff, .5); sun.position.set(3, 6, -4); scene.add(amb, sun);
 const holder = new THREE.Group(); scene.add(holder);
 const holderOut = 0;
-const riderB = new Beast('rider'), reins = new Reins(scene), caps = new Captives(); caps.add(holder);
+const riderB = new Beast('rider'), reins = new Reins(scene), caps = new Captives(), trails = new Trails(scene); caps.add(holder);
 // chao em pixel, arvores/pedras de cubos que passam para dar velocidade
 const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gt = new THREE.CanvasTexture(gc); gt.magFilter = gt.minFilter = THREE.NearestFilter; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(24, 24);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1536, 1536), new THREE.MeshLambertMaterial({ map: gt })); ground.rotation.x = -Math.PI/2; scene.add(ground);
@@ -108,6 +108,7 @@ function frame(dt) {
   holder.position.y = alt; holder.rotation.x = m.wall ? Math.PI/2 : 0; if (m.wall) holder.position.set(0, 58, 0); wall.visible = !!m.wall; wall.material.map.offset.y = m.wall ? scroll/64 : 0;
   const deep = m.water === 2, gy = deep ? 0 : wt ? -46 : 0; ground.position.y = gy; water.visible = wt && !deep; water.position.y = 11.5; rocks.position.y = gy;
   caps.update(beast, holder, m, rest ? 1+(t-L)/L : u, L, clock); if (caps.landed) for (let i = 0; i < 12; i++) spawn('dust', V.copy(caps.landed).add(holder.position), new THREE.Vector3((Math.random()-.5)*70, 14+Math.random()*24, (Math.random()-.5)*70), .5, 4, 60);
+  trails.update(beast, rest ? null : m.trail, u, sp, dt);
   reins.update(beast, riderB, opt.saddle, riderB.group.visible);
   const g = m.wall ? 0 : scroll; gt.offset.y = g/64; rocks.children.forEach(r => { r.userData.z ??= r.position.z; r.position.z = ((r.userData.z+g+450) % 900+900) % 900-450; r.visible = !m.wall; });
   const big = cur === 'happy_ghast'; shadow.visible = !m.wall && (!wt || deep); shadow.position.y = .3; shadow.scale.setScalar(big ? 2.7 : alt ? 1.5 : 1.05);
