@@ -34,15 +34,18 @@ const riderB = new Beast('rider'), reins = new Reins(scene), caps = new Captives
 // som, poeira do passo e tremor
 const sfx = new Sfx(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, PUFF = { terror_bird: [13,3.8,1], war_buffalo: [6,4.4,.7] }; let shake = 0, talk = 1, puffed = false;
 function cue(m, u, dt, rest) {
-  shake *= Math.exp(-dt*8); if (dt <= 0) return; const [step, w, voice, effort] = VOICE[cur], was = last === null ? -1 : last, an = beast.data.anim[anim], hit = p => !rest && (u >= was ? u > p && was <= p : an.loop && (p > was || p < u)), run = /^(run|charge|boost)$/.test(anim), P = 1.25-w*.35;
+  shake *= Math.exp(-dt*8); sfx.poll(); if (dt <= 0) return; const [step, w, voice, effort] = VOICE[cur], was = last === null ? -1 : last, an = beast.data.anim[anim], hit = p => !rest && (u >= was ? u > p && was <= p : an.loop && (p > was || p < u)), run = /^(run|charge|boost)$/.test(anim), P = 1.25-w*.35;
   for (const [p, bone] of footfalls(beast, anim)) if (hit(p)) {
-    sfx.play(step, w*(run ? 1 : .55), step === 'heavy' ? 1.35-w*.35 : P, .045); const f = PUFF[cur]; if (cur === 'war_buffalo') shake = Math.max(shake, run ? 1 : 0);
+    sfx.play(step, w*(run ? 1 : .55), step === 'heavy' ? 1.3-w*.3 : 1.18-w*.22, .045); const f = PUFF[cur]; if (cur === 'war_buffalo') shake = Math.max(shake, run ? 1 : 0);
     if (f && run) { const q = beast.bones[bone].g; q.updateWorldMatrix(true, false); const at = q.getWorldPosition(new THREE.Vector3()); at.y = 1.5; for (let i = 0; i < f[0]; i++) { const r = Math.random; spawn('dust', at, new THREE.Vector3((r()-.5)*46, 16+r()*34*f[2], 40+r()*110*f[2]), .35+r()*.35, f[1]*(.7+r()*.6), 46); } }
   }
-  for (const [p, s] of (OWNCUE[cur] || {})[anim] || CUES[anim] || []) if (hit(p)) { sfx.play(s === 'voice' ? voice : s === 'effort' ? effort : s, 1, s === 'voice' || s === 'effort' ? 1 : P); if (s === 'slam') shake = 2.4; }
+  for (const [p, s] of (OWNCUE[cur] || {})[anim] || CUES[anim] || []) if (hit(p)) { sfx.play(s === 'voice' ? voice : s === 'effort' ? effort : s, 1, 1); if (s === 'slam') shake = 2.4; if (s === 'roar') shake = 1.6;
+    if (s === 'stampf') { shake = 2.2; for (const n of ['leg_fl_low','leg_fr_low']) { const at = beast.bones[n].g.getWorldPosition(new THREE.Vector3()); at.y = 1.5; for (let i = 0; i < 12; i++) { const r = Math.random; spawn('dust', at, new THREE.Vector3((r()-.5)*90, 14+r()*40, (r()-.6)*90), .4+r()*.35, 4.2, 60); } } } }
+  // enquanto ruge, a cena treme
+  if (anim === 'bellow' && cur === 'nether_draken' && !rest && u > .3 && u < .8) shake = Math.max(shake, .9);
   if (!rest) { if (/glide/.test(anim)) sfx.loop('wind', .35); if (m.fx === 'wind') sfx.loop('wind', 1); if (m.trail && u > .28 && u < .74) sfx.loop('wind', 1.2); if (m.water) sfx.loop('water', .5); if (m.fx === 'fire' && u > (m.fxw || [0])[0] && u < (m.fxw || [0,1])[1]) sfx.loop('fire', 1); if (m.fx === 'web' && u > (m.fxw || [0])[0] && u < (m.fxw || [0,1])[1]) sfx.loop('web', 1); if (m.fx === 'sand' && ((u > .08 && u < .42) || (u > .68 && u < .88))) sfx.loop('sand', 1); }
   // fala sozinho de vez em quando
-  if (an.loop && !CUES_VOICE.has(anim) && (talk -= dt) <= 0) { talk = 5+Math.random()*5; sfx.play(/charge|boost/.test(anim) ? effort : voice, .8); }
+  if (an.loop && !CUES_VOICE.has(anim) && (talk -= dt) <= 0) { talk = 6+Math.random()*6; sfx.play(/charge|boost/.test(anim) ? effort : voice, .8); }
 }
 const CUES_VOICE = new Set(['shiver']);
 // chao em pixel, arvores/pedras de cubos que passam para dar velocidade
@@ -80,14 +83,14 @@ function fx(meta, u, dt, sp) {
 let puffT = 0;
 function snort(s, run, dt) {
   if (!s || dt <= 0 || run < s.after) { puffT = 0; return; }
-  puffT += dt; const u = puffT % s.every; if (u > .26) { puffed = false; return; } if (!puffed) { puffed = true; sfx.play('snort', .7, s.ember ? .7 : .9); } const r = Math.random, h = beast.bones.head, k = 1-u/.26;
+  puffT += dt; const u = puffT % s.every; if (u > .26) { puffed = false; return; } if (!puffed) { puffed = true; sfx.play('snort', .45, s.ember ? .75 : .95); } const r = Math.random, h = beast.bones.head, k = 1-u/.26;
   h.g.updateWorldMatrix(true, false); for (const d of [1, -1]) { const p = h.g.localToWorld(new THREE.Vector3(-d*s.at[0], s.at[1]-h.piv[1], s.at[2]-h.piv[2])); for (let i = 0; i < 2; i++) if (r() < dt*60*.62) { const e = s.ember && r() < .16; spawn(e ? 'spark' : s.ember ? 'fume' : 'steam', p, new THREE.Vector3(-d*(12+r()*20), 5+r()*15, 24+r()*62), .4+r()*.65, e ? 1 : 1.2+r()*1.7, -26); } }
 }
 // projeteis: bola de fogo e TNT
 const shots = [], ballM = pm.fire[1], tc = document.createElement('canvas'); tc.width = tc.height = 8; { const x = tc.getContext('2d'); x.fillStyle = '#d1402e'; x.fillRect(0,0,8,8); x.fillStyle = '#eeeadd'; x.fillRect(0,3,8,3); x.fillStyle = '#2a2320'; x.fillRect(2,4,1,1); x.fillRect(4,4,2,1); } const tt = new THREE.CanvasTexture(tc); tt.magFilter = tt.minFilter = THREE.NearestFilter; const tntM = new THREE.MeshLambertMaterial({ map: tt });
 for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(pg, tntM); m.visible = false; scene.add(m); shots.push({ m, on: false }); }
 function shoot(kind, p, v) { const q = shots.find(o => !o.on); if (!q) return; q.on = true; q.kind = kind; q.v = v; q.age = 0; q.m.material = kind === 'tnt' ? tntM : ballM; q.m.scale.setScalar(kind === 'tnt' ? 15 : 9); q.m.position.copy(p); q.m.visible = true; sfx.play(kind === 'tnt' ? 'drop' : 'launch'); }
-function boom(p, n, s) { sfx.play('boom', n > 20 ? 1 : .55, n > 20 ? 1 : 1.35); for (let i = 0; i < n; i++) { const a = Math.random()*6.28, e = Math.random(), k = s*(.4+Math.random()*.6); spawn('boom', p, new THREE.Vector3(Math.sin(a)*k, e*k*1.1+10, Math.cos(a)*k), .5+Math.random()*.35, 8, 40); } }
+function boom(p, n, s) { sfx.play('boom', n > 20 ? 1 : .6, n > 20 ? 1 : 1.3); for (let i = 0; i < n; i++) { const a = Math.random()*6.28, e = Math.random(), k = s*(.4+Math.random()*.6); spawn('boom', p, new THREE.Vector3(Math.sin(a)*k, e*k*1.1+10, Math.cos(a)*k), .5+Math.random()*.35, 8, 40); } }
 function fly(dt) { for (const q of shots) if (q.on) { q.age += dt; if (q.kind === 'tnt') q.v.y -= 260*dt; q.m.position.addScaledVector(q.v, dt); if (q.kind === 'tnt') q.m.rotation.y += dt*2; else { q.m.rotation.z += dt*9; if (Math.random() < .7) spawn('fire', q.m.position, new THREE.Vector3((Math.random()-.5)*20, 8, (Math.random()-.5)*20), .3, 5, 0); } if (q.m.position.y < 7 || q.age > 1.6) { q.on = false; q.m.visible = false; boom(V.copy(q.m.position), q.kind === 'tnt' ? 34 : 14, q.kind === 'tnt' ? 150 : 80); } } }
 function tick(dt) { fly(dt); for (const q of parts) if (q.life > 0) { q.life -= dt; if (q.life <= 0) { q.m.visible = false; continue; } q.v.y -= q.grav*dt; q.m.position.addScaledVector(q.v, dt); if (q.m.position.y < .5) { q.m.position.y = .5; q.v.multiplyScalar(.6); } const f = 1-q.life/q.max, c = pm[q.k]; q.m.material = c[Math.min(c.length-1, f*c.length|0)]; q.m.scale.setScalar(Math.max(1, Math.round(q.size*(q.k === 'fire' ? .7+f*1.5 : q.k === 'steam' || q.k === 'fume' ? .7+f*1.3 : 1.1-f*.5)))); } }
 
@@ -132,7 +135,7 @@ function frame(dt) {
 }
 
 const api = { sleep: false, paused: matchMedia('(prefers-reduced-motion:reduce)').matches, open, armor, play, gear(o) { opt = o; gear(); }, anims: () => Object.keys(beast.data.anim), has: p => Object.keys(beast.bones).some(b => b.startsWith(p)),
-  host(el) { if (el === stage) return; ro.unobserve(stage); stage = el; el.prepend(cv); ro.observe(el); size(); }, hide(v) { cv.style.visibility = v ? 'hidden' : ''; }, sound(v) { if (v === undefined) return sfx.on; sfx.set(v); }, wake() { sfx.unlock(); },
+  host(el) { if (el === stage) return; ro.unobserve(stage); stage = el; el.prepend(cv); ro.observe(el); size(); }, hide(v) { cv.style.visibility = v ? 'hidden' : ''; }, sound(v) { if (v !== undefined) sfx.set(v); return !!sfx.live; }, tapSound() { return sfx.toggle(); }, wake() { sfx.unlock(); }, onsound(f) { sfx.change = r => { if (r) sfx.ready.then(() => { talk = 0; }); f(r); }; },
   wear(k, kit) { cv.style.visibility = ''; if (cur !== k) { open(k, kit); play('idle'); yaw = 42; } else armor(kit); }, frame(dt) { frame(dt); }, set yaw(v) { yaw = v; }, stop: false };
 let prev = performance.now(), slow = 1; (function loop(n) { requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (n-prev)/1000)); prev = n; if (api.sleep || api.stop || !beast) return; frame(api.paused ? 0 : dt); })(prev);
 return api;
