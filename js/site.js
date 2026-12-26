@@ -4,12 +4,12 @@ const $ = i => document.getElementById(i), L = JSON.parse($('i18n').textContent)
 const f = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), on = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) fn(b.dataset.k, b); }), press = (id, k) => $(id).querySelectorAll('button[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
 $('lang').onchange = e => { location.href = B + (e.target.value === 'en' ? '' : e.target.value + '/') + (B ? '' : '') + location.hash; };
 // ---- dados e contas (as mesmas de BardingTraits)
-const K = MOD.kinds, MAT = MOD.mats, BAR = Object.keys(MAT), P = ['head','body','legs','tail'], PT = { head: 1, body: 3, legs: 2, tail: 1 }, F = n => `${B}img/face/${n}.png`, I = n => `${B}img/item/${n}.png`, img = (u, a = '') => `<img src="${u}" alt="${a}">`;
+const K = MOD.kinds, MAT = MOD.mats, BAR = Object.keys(MAT), P = ['head','body','legs','tail'], PT = { head: 1, body: 3, legs: 2, tail: 1 }, F = n => MOD.face[n], I = n => MOD.item[n], img = (u, a = '') => `<img src="${u}" alt="${a}">`;
 const num = v => (Math.round(v*10)/10).toLocaleString(H), sv = (k, v) => { const t = MOD.stat[k][1]; if (t === 'n') return (v > 0 ? '+' : '') + num(v); const n = (t === 'm' ? -v : v)*100; return (n > 0 ? '+' : '') + num(n) + '%'; }, sl = (k, v) => `${L.stat[k]} ${sv(k, v)}`;
 const chips = (e, pr) => `<div class="chips">${pr === undefined ? '' : `<span class="pr">${U.prot} ${pr}</span>`}${e.map(([k, v]) => `<span class="${v < 0 ? 'bad' : ''}">${sl(k, v)}</span>`).join('')}</div>`;
 function traits(parts) { const pts = {}, st = {}, sp = []; for (const p of P) if (parts[p]) pts[parts[p]] = (pts[parts[p]] || 0) + PT[p]; for (const m in pts) { for (const [k, v] of MAT[m][3]) st[k] = (st[k] || 0) + v*pts[m]; if (MAT[m][4] && pts[m] >= 3) sp.push(MAT[m][4]); } return { st, sp }; }
 // ---- ficha da montaria
-const BORN = { war_buffalo: ['a',10,'2–4'], terror_bird: ['a',10,'2–4'], war_ram: ['a',15,'2–4'], war_wolf: ['a',6,'2–4'], great_stag: ['a',8,'1–3'], giant_elk: ['a',5], sand_scorpion: ['a',15], war_turtle: ['a',17], war_eagle: ['a',13,'1–2'], nether_draken: ['m',13], giant_spider: ['m',8], night_scorpion: ['m',8], war_horse: ['h',10] };
+const BORN = { marsh_buffalo: ['a',10,'2–4'], terror_bird: ['a',10,'2–4'], war_ram: ['a',15,'2–4'], war_wolf: ['a',6,'2–4'], great_stag: ['a',8,'1–3'], giant_elk: ['a',5], sand_scorpion: ['a',15], bulwark_turtle: ['a',17], storm_eagle: ['a',13,'1–2'], nether_draken: ['m',13], giant_spider: ['m',8], night_scorpion: ['m',8], war_horse: ['h',10], dread_lion: ['a',8,'2–4'], war_boar: ['a',8], titan_bull: ['c',20], grizzly: ['a',5,'1–2'], silverback: ['a',7], rift_stalker: ['m',6], sporeback_toad: ['m',10,'1–2'], ember_steed: ['m',6,'1–3'], soul_steed: ['m',8,'1–3'] };
 let hero = 'war_wolf', heroArm = 'iron', anim = 'idle'; const opt = { rider: true, saddle: true, lantern: true, ejector: true };
 function card() {
   const b = BORN[hero]; $('cn').textContent = L.name[hero]; $('cd').textContent = L.desc[hero];
@@ -29,7 +29,7 @@ const cache = {}, load = u => cache[u] || (cache[u] = new Promise(k => { const i
 function layer(shape, p, col) { const k = shape+p+col; if (tinted[k]) return tinted[k]; const c = document.createElement('canvas'), x = c.getContext('2d'), s = pic[`l_${shape}_${p}`]; c.width = c.height = 16; x.drawImage(s, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, 16, 16); x.globalCompositeOperation = 'destination-in'; x.drawImage(s, 0, 0); return tinted[k] = c; }
 function armorIcon(kind, parts) { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); for (const p of P) { const m = parts[K[kind].parts.includes(p) ? p : 'body']; x.drawImage(layer(K[kind].shape, p, m ? MAT[m][1] : '#2b2b2b'), 0, 0); } return c; }
 // ---- mesa: mesmas posicoes da tela do mod
-const S = 4, SLOT = { head:[6,34], body:[38,48], legs:[28,80], tail:[68,34] }, T = { kind: 'war_wolf', put: {}, mark: false, base: null, sel: 'body', bag: [] }, G = ['LAND','RARE','SKY_AND_SEA','VANILLA'], COST = PT;
+const S = 4, SLOT = { head:[6,34], body:[38,48], legs:[28,80], tail:[68,34] }, T = { kind: 'war_wolf', put: {}, mark: false, base: null, sel: 'body', bag: [] }, G = ['HUNTERS','HERDS','RARE','NETHER','SKY_AND_SEA','VANILLA'], COST = PT;
 const cost = (p, m) => m === 'netherite' ? 1 : COST[p], back = (p, m) => m === 'netherite' ? 0 : COST[p] >> 1, prot = (p, m) => m ? MAT[m][2][P.indexOf(p)] : 0, inG = g => Object.keys(K).filter(k => K[k].group === g), kp = () => K[T.kind].parts, nm = k => k === 'sand_scorpion' ? L.name[k] : L.name[k];
 function status(p) { const n = T.put[p]; if (!n) return 'empty'; const o = T.base && T.base[p]; if (o === n) return 'same'; if (n === 'netherite' && o !== 'diamond') return 'diamond'; return 'ready'; }
 const shown = p => status(p) === 'ready' ? T.put[p] : (T.base || {})[p] || null, look = () => Object.fromEntries(P.map(p => [p, kp().includes(p) ? shown(p) || '' : '']));
@@ -108,7 +108,7 @@ let table = false;
 function place(inTable) { const S = window.Stage; if (!S) return; if (inTable) { S.host($('stage2')); $('benchimg').hidden = table; if (table) S.wear(T.kind, look()); S.hide(!table); } else { S.host($('stage')); S.hide(false); S.open(hero, all(heroArm)); S.play(anim); S.gear(opt); } }
 (async () => {
   materials(); card(); $('say').textContent = f(U.s_part, { n: L.part.body });
-  const want = { gui: B+'img/gui.png' }; for (const k in K) want['f_'+k] = F(k); for (const k of BAR.concat(Object.values(K).filter(k => k.mark).map(k => k.mark[0]))) want['i_'+k] = I(k); for (const p of P) want['p_'+p] = `${B}img/part/${p}.png`; for (const k in MOD.layers) want['l_'+k] = MOD.layers[k];
+  const want = { gui: B+'img/gui.png' }; for (const k in K) want['f_'+k] = F(k); for (const k of BAR.concat(Object.values(K).filter(k => k.mark).map(k => k.mark[0]))) want['i_'+k] = I(k); for (const p of P) want['p_'+p] = MOD.part[p]; for (const k in MOD.layers) want['l_'+k] = MOD.layers[k];
   await Promise.all(Object.entries(want).map(async ([k, u]) => { pic[k] = await load(u); }));
   try { await Promise.race([document.fonts.load(`500 32px ${FONT}`, 'Aã龙アह'), new Promise(k => setTimeout(k, 2500))]); } catch (e) {}
   crafts(); loot(); draw();

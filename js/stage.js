@@ -4,8 +4,17 @@ let stage = first, cur, beast, anim = 'idle', yaw = 42, pitch = 13, zoom = 1, t0
 let opt = { rider: true, saddle: true, lantern: true, ejector: true };
 const INFO = {
   war_wolf: ['#a9c4cf',['#5f7f4a','#6b8c52','#557343'],115,20],
+  dread_lion: ['#e2c88c',['#a59a4c','#b1a656','#978c43'],140,22],
+  war_boar: ['#a7c6b6',['#5b7a43','#67874b','#50703c'],135,20],
+  titan_bull: ['#a9d2ec',['#6f9a4a','#7ba754','#658d43'],165,27],
+  grizzly: ['#a7c6b6',['#5b7a43','#67874b','#50703c'],150,22],
+  rift_stalker: ['#1a1326',['#d6d79c','#e2e3ad','#c3c488'],195,20],
+  sporeback_toad: ['#123233',['#1c6f6c','#238682','#165a58'],165,22],
+  ember_steed: ['#3a0f0d',['#6b2a28','#7a3331','#5b2220'],160,30],
+  soul_steed: ['#12323a',['#4a382c','#574335','#3d2e24'],160,30],
+  silverback: ['#a9d6b8',['#3f8a34','#4a983d','#377a2d'],160,26],
   war_ram: ['#b7d0de',['#8a8f8f','#979c9b','#7b8080'],115,21],
-  war_buffalo: ['#9fc6dc',['#7f9a4a','#8ba754','#728b41'],140,21],
+  marsh_buffalo: ['#9fc6dc',['#7f9a4a','#8ba754','#728b41'],140,21],
   terror_bird: ['#e2c88c',['#a59a4c','#b1a656','#978c43'],140,26],
   great_stag: ['#a7c6b6',['#5b7a43','#67874b','#50703c'],165,34],
   giant_elk: ['#b3c7cb',['#5f7350','#6b7f5a','#546747'],205,30],
@@ -14,14 +23,18 @@ const INFO = {
   sand_scorpion: ['#f0cf96',['#dcc98e','#e6d59c','#cfbb7f'],175,24],
   night_scorpion: ['#1b2140',['#6d6857','#777260','#625d4d'],175,24],
   nether_draken: ['#5a1c18',['#6b2a28','#7a3331','#5b2220'],195,28],
-  war_eagle: ['#8fc3ea',['#8a8f8f','#979c9b','#7b8080'],150,20],
+  storm_eagle: ['#8fc3ea',['#8a8f8f','#979c9b','#7b8080'],150,20],
   phantom: ['#262b52',['#3c5a3c','#456644','#334e34'],185,10],
-  war_turtle: ['#9fd3e0',['#dccb90','#e6d69e','#cfbd80'],165,18],
+  bulwark_turtle: ['#9fd3e0',['#dccb90','#e6d69e','#cfbd80'],165,18],
   dolphin: ['#8fd0e6',['#d8c78c','#e2d298','#cbb97e'],135,12],
   horse: ['#a9d2ec',['#6f9a4a','#7ba754','#658d43'],115,22],
+  skeleton_horse: ['#8fa3b4',['#6f9a4a','#7ba754','#658d43'],115,22],
   donkey: ['#a9d2ec',['#6f9a4a','#7ba754','#658d43'],115,21],
   camel: ['#f0cf96',['#dcc98e','#e6d59c','#cfbb7f'],140,28],
   pig: ['#a9d2ec',['#6f9a4a','#7ba754','#658d43'],100,19],
+  hoglin: ['#4a1512',['#7d1f22','#93282a','#68181b'],150,22],
+  ravager: ['#a9d2ec',['#6f9a4a','#7ba754','#658d43'],200,34],
+  panda: ['#a9d6b8',['#3f8a34','#4a983d','#377a2d'],130,17],
   polar_bear: ['#bcd9ea',['#bccdd4','#c8d7dd','#aec1c9'],140,20],
   strider: ['#4a1512',['#d9581a','#f08a24','#b83c12'],140,28],
   happy_ghast: ['#8fc3ea',['#6f9a4a','#7ba754','#658d43'],330,56],
@@ -32,18 +45,18 @@ const holder = new THREE.Group(); scene.add(holder);
 const holderOut = 0;
 const riderB = new Beast('rider'), reins = new Reins(scene), caps = new Captives(), trails = new Trails(scene); caps.add(holder);
 // som, poeira do passo e tremor
-const sfx = new Sfx(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, PUFF = { terror_bird: [13,3.8,1], war_buffalo: [6,4.4,.7] }; let shake = 0, talk = 1, puffed = false;
+const sfx = new Sfx(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, PUFF = { titan_bull: [9,4.2,.8], war_boar: [7,3.4,.6], terror_bird: [13,3.8,1], marsh_buffalo: [6,4.4,.7] }; let shake = 0, talk = 1, puffed = false;
 function cue(m, u, dt, rest) {
   shake *= Math.exp(-dt*8); sfx.poll(); if (dt <= 0) return; const [step, w, voice, effort] = VOICE[cur], was = last === null ? -1 : last, an = beast.data.anim[anim], hit = p => !rest && (u >= was ? u > p && was <= p : an.loop && (p > was || p < u)), run = /^(run|charge|boost)$/.test(anim), P = 1.25-w*.35;
   for (const [p, bone] of footfalls(beast, anim)) if (hit(p)) {
-    sfx.play(step, w*(run ? 1 : .55), step === 'heavy' ? 1.3-w*.3 : 1.18-w*.22, .045); const f = PUFF[cur]; if (cur === 'war_buffalo') shake = Math.max(shake, run ? 1 : 0);
+    sfx.play(step, w*(run ? 1 : .55), step === 'heavy' ? 1.3-w*.3 : 1.18-w*.22, .045); const f = PUFF[cur]; if (cur === 'marsh_buffalo') shake = Math.max(shake, run ? 1 : 0);
     if (f && run) { const q = beast.bones[bone].g; q.updateWorldMatrix(true, false); const at = q.getWorldPosition(new THREE.Vector3()); at.y = 1.5; for (let i = 0; i < f[0]; i++) { const r = Math.random; spawn('dust', at, new THREE.Vector3((r()-.5)*46, 16+r()*34*f[2], 40+r()*110*f[2]), .35+r()*.35, f[1]*(.7+r()*.6), 46); } }
   }
-  for (const [p, s] of (OWNCUE[cur] || {})[anim] || CUES[anim] || []) if (hit(p)) { sfx.play(s === 'voice' ? voice : s === 'effort' ? effort : s, 1, 1); if (s === 'slam') shake = 2.4; if (s === 'roar') shake = 1.6;
+  for (const [p, s] of (OWNCUE[cur] || {})[anim] || CUES[anim] || []) if (hit(p)) { sfx.play(s === 'voice' ? voice : s === 'effort' ? effort : s, 1, 1); if (s === 'slam') shake = 2.4; if (s === 'clawhit') shake = 1.3; if (s === 'ravroar') shake = 2; if (s === 'lionroar' || s === 'grizroar' || s === 'bullroar') shake = 1.4; if (s === 'roar') shake = 1.6;
     if (s === 'stampf') { shake = 2.2; for (const n of ['leg_fl_low','leg_fr_low']) { const at = beast.bones[n].g.getWorldPosition(new THREE.Vector3()); at.y = 1.5; for (let i = 0; i < 12; i++) { const r = Math.random; spawn('dust', at, new THREE.Vector3((r()-.5)*90, 14+r()*40, (r()-.6)*90), .4+r()*.35, 4.2, 60); } } } }
   // enquanto ruge, a cena treme
-  if (anim === 'bellow' && cur === 'nether_draken' && !rest && u > .3 && u < .8) shake = Math.max(shake, .9);
-  if (!rest) { if (/glide/.test(anim)) sfx.loop('wind', .35); if (m.fx === 'wind') sfx.loop('wind', 1); if (m.trail && u > .28 && u < .74) sfx.loop('wind', 1.2); if (m.water) sfx.loop('water', .5); if (m.fx === 'fire' && u > (m.fxw || [0])[0] && u < (m.fxw || [0,1])[1]) sfx.loop('fire', 1); if (m.fx === 'web' && u > (m.fxw || [0])[0] && u < (m.fxw || [0,1])[1]) sfx.loop('web', 1); if (m.fx === 'sand' && ((u > .08 && u < .42) || (u > .68 && u < .88))) sfx.loop('sand', 1); }
+  if (anim === 'bellow' && (cur === 'nether_draken' || cur === 'dread_lion') && !rest && u > .3 && u < .8) shake = Math.max(shake, .9);
+  if (!rest) { if (/glide/.test(anim)) sfx.loop('wind', .35); if (m.fx === 'wind') sfx.loop('wind', 1); if (m.trail && u > .28 && u < .74) sfx.loop('wind', 1.2); if (m.water) sfx.loop(m.lava ? 'fire' : 'water', m.lava ? .4 : .5); if (m.fx === 'fire' && u > (m.fxw || [0])[0] && u < (m.fxw || [0,1])[1]) sfx.loop('fire', 1); if (m.fx === 'web' && u > (m.fxw || [0])[0] && u < (m.fxw || [0,1])[1]) sfx.loop('web', 1); if (m.fx === 'sand' && ((u > .08 && u < .42) || (u > .68 && u < .88))) sfx.loop('sand', 1); }
   // fala sozinho de vez em quando
   if (an.loop && !CUES_VOICE.has(anim) && (talk -= dt) <= 0) { talk = 6+Math.random()*6; sfx.play(/charge|boost/.test(anim) ? effort : voice, .8); }
 }
@@ -55,10 +68,71 @@ const rocks = new THREE.Group(); scene.add(rocks); const rockM = [0,1].map(() =>
 let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
 for (let i = 0; i < 26; i++) { const g = new THREE.Group(), h = 1 + (rnd()*3|0), x = (rnd()<.5?-1:1) * (90 + rnd()*330); for (let k = 0; k < h; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(16,16,16), rockM[k === h-1 ? 1 : 0]); m.position.set((k%2)*0, 8+k*16, 0); g.add(m); if (rnd() < .4) { const n = m.clone(); n.position.set(16, 8, 0); g.add(n); } } g.position.set(Math.round(x/16)*16, 0, Math.round((rnd()*900-450)/16)*16); rocks.add(g); }
 const water = new THREE.Mesh(new THREE.PlaneGeometry(1536, 1536), new THREE.MeshLambertMaterial({ color: '#2f7fc4', transparent: true, opacity: .62, depthWrite: false })); water.rotation.x = -Math.PI/2; scene.add(water);
+// lava de Minecraft: manchas em pixel que correm devagar
+const lc = document.createElement('canvas'); lc.width = lc.height = 64; { const x = lc.getContext('2d'), C = ['#a8330a','#c9480c','#dd6012','#ec7d1c','#f7a432','#ffd05a'], F = (i, j) => Math.sin(i*.196*2+Math.sin(j*.0982*2)*1.7)+Math.sin(j*.0982*3+Math.sin(i*.0982)*2.1)+Math.sin((i+j)*.0982*2); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const h = Math.sin(i*127.1+j*311.7)*43758.5, n = F(i>>1<<1, j>>1<<1)/3+(h-Math.floor(h)-.5)*.42; x.fillStyle = C[Math.max(0, Math.min(5, Math.floor(2.4+n*3.1)))]; x.fillRect(i, j, 1, 1); } }
+const lt = new THREE.CanvasTexture(lc); lt.magFilter = lt.minFilter = THREE.NearestFilter; lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.set(24, 24);
+const waterM = water.material, lavaM = new THREE.MeshBasicMaterial({ map: lt });
+// presa do Draken: um Strider na lava. Leva a mordida, e sacudido e some na fumaca
+const preyB = new Beast('strider'); preyB.group.visible = false; preyB.show({ saddle: false }); scene.add(preyB.group);
+function prey(m, u, dt, rest) {
+  const g = preyB.group, w = m.prey; g.visible = !!w && !rest && u < w[1]; if (!g.visible) return; const run = preyB.sample('run', clock), [a, b] = w, S = 11.5;
+  if (u < a) { const k = u/a, flee = k > .5 ? 1 : 0; g.position.set(0, S, -250+176*Math.min(1, k*1.04)); g.rotation.set(0, .35*Math.sin(clock*2)*(1-k), 0); preyB.pose(flee ? run : preyB.sample('walk', clock)); preyB.mat.color.set('#ffffff'); }
+  else { const j = beast.bones.jaw.g; j.updateWorldMatrix(true, false); const p = j.localToWorld(new THREE.Vector3(0, -1, -12)), e = new THREE.Euler().setFromQuaternion(j.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'), k = (u-a)/(b-a); g.position.set(p.x, p.y-24, p.z-6); g.rotation.set(0, e.y*1.3, e.z+.5*k, 'YXZ'); const q = preyB.sample('shiver', clock*2); for (const n of ['leg_r','leg_l']) q[n] = { rotation: [30*Math.sin(clock*26+(n === 'leg_l' ? 2 : 0)), 0, 0] }; preyB.pose(q); preyB.mat.color.set((u-a) < .05 || (k*4%1 < .35) ? '#ff7a70' : '#ffffff'); }
+  if (u >= b-dt/4.2-.001 && !prey.done) { prey.done = true; const c = g.position; for (let i = 0; i < 30; i++) spawn('steam', V.set(c.x+(Math.random()-.5)*16, c.y+14+Math.random()*16, c.z+(Math.random()-.5)*16), new THREE.Vector3((Math.random()-.5)*34, 10+Math.random()*26, (Math.random()-.5)*34), .5+Math.random()*.5, 3.4, -20); }
+  if (u < .5) prey.done = false;
+}
+// alvo dos golpes: um boneco do tamanho de um zumbi, que so mostra para onde o golpe joga
+const dollB = new Beast('captive'); dollB.group.visible = false; scene.add(dollB.group);
+function doll(m, u, L, rest) {
+  const g = dollB.group, D = m.dummy; g.visible = !!D && !rest; if (!g.visible) return; const [kind, a, b, zz] = D, sn = f => Math.sin(clock*f*6.283), z0 = zz || (kind === 'swipe' ? -41 : -56); let P = { c_arm_r: { rotation: [-86+3*sn(.8), 0, 0] }, c_arm_l: { rotation: [-86-3*sn(.8), 0, 0] } };
+  const G0 = holder.position.z; g.position.set(0, 0, z0+G0); g.rotation.set(0, Math.PI, 0, 'YXZ'); const hurt = x => u > x && (u-x)*L < .22; dollB.mat.color.set(hurt(a) || hurt(b) ? '#ff7a70' : '#ffffff');
+  const fly = (t, x0, z1, dx, dz, h, T) => { const k = Math.min(t, T), e = Math.min(1, k/T); g.position.set(x0+dx*e, Math.max(2*(k >= T), 4*h*e*(1-e)), z1+dz*e); g.rotation.set(-1.57*e, Math.PI-1.5*e, 0, 'YXZ'); P = { c_arm_r: { rotation: [-150*e, 0, -20] }, c_arm_l: { rotation: [-160*e, 0, 24] }, c_leg_r: { rotation: [24*(1-e), 0, 0] }, c_leg_l: { rotation: [-24*(1-e), 0, 0] } }; if (t >= T && t-T < .034) { sfx.play('land'); for (let i = 0; i < 10; i++) spawn('dust', V.copy(g.position), new THREE.Vector3((Math.random()-.5)*60, 12+Math.random()*22, (Math.random()-.5)*60), .5, 4, 60); } };
+  if (kind === 'chase') { const w = Math.sin(clock*9), on = (clock % .5) < .16; g.position.set(0, Math.abs(w)*1.4, zz-68+8*Math.sin(clock*.9)); g.rotation.set(-.1, 0, 0, 'YXZ'); dollB.mat.color.set(on ? '#ff7a70' : '#ffffff'); P = { c_arm_r: { rotation: [-92+6*w, 0, 0] }, c_arm_l: { rotation: [-92-6*w, 0, 0] }, c_leg_r: { rotation: [46*w, 0, 0] }, c_leg_l: { rotation: [-46*w, 0, 0] } }; if (Math.random() < .5) spawn(FLAME[cur] || 'fire', V.set((Math.random()-.5)*10, 4+Math.random()*24, g.position.z+(Math.random()-.5)*6), new THREE.Vector3((Math.random()-.5)*8, 22, 20), .35, 2.4, -10); }
+  else if (kind === 'swipe') {
+    if (u > a && u <= b) { const k = Math.min(1, (u-a)*L/.16), r = Math.max(0, 1-(u-a)*L/.36); g.position.x = -7*k; g.position.z = z0-3*k; g.rotation.z = -.34*Math.sin(k*1.57)*r; g.rotation.y = Math.PI+.7*k*r; P = { c_arm_r: { rotation: [-50, 0, 40*r] }, c_arm_l: { rotation: [-50, 0, 30*r] }, c_head: { rotation: [0, 34*r, 0] } }; }
+    if (u > b) fly((u-b)*L, -7, z0-3, 62, -46, 19, .62);
+  } else if (kind === 'toss' && u > a) fly((u-a)*L, 0, z0, 8, -22, 74, 1.05); else if (kind === 'fling' && u > a) fly((u-a)*L, 0, z0, cur === 'rift_stalker' ? 74 : 6, cur === 'rift_stalker' ? -30 : -78, 20, .62);
+  else if (kind === 'grab' && u > a) { if (u < b) { const q = beast.bones.jaw.g; q.updateWorldMatrix(true, false); const p = q.localToWorld(new THREE.Vector3(0, 0, -13)), e = new THREE.Euler().setFromQuaternion(q.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); g.position.set(p.x, Math.max(0, p.y-15), p.z-3); g.rotation.set(.25, Math.PI+e.y*1.4, e.z*.8, 'YXZ'); P = { c_arm_r: { rotation: [-40+30*sn(5), 0, 30] }, c_arm_l: { rotation: [-40-30*sn(5), 0, -30] }, c_leg_r: { rotation: [24*sn(4), 0, 0] }, c_leg_l: { rotation: [-24*sn(4), 0, 0] } }; doll.x = g.position.x; doll.z = g.position.z; } else fly((u-b)*L, doll.x || 0, doll.z || z0, 10, -14, 5, .3); }
+  else if (kind === 'pull' && u > a) { const k = Math.min(1, (u-a)/(b-a)), e = k**1.5, z1 = -35; if (k < 1) { g.position.z = z0+(z1-z0)*e; g.position.y = 9*Math.sin(Math.PI*e)+3*e; g.rotation.x = .5*Math.min(1, k*4); P = { c_arm_r: { rotation: [-165, 0, 12] }, c_arm_l: { rotation: [-165, 0, -12] }, c_leg_r: { rotation: [40+10*sn(4), 0, 0] }, c_leg_l: { rotation: [30-10*sn(4), 0, 0] } }; } else fly((u-b)*L, 0, z1, 4, -16, 6, .34); }
+  dollB.pose(P);
+}
+// fenda do Rift Stalker: um vao de vazio no caminho. Some de um lado e aparece do outro
+const gap = new THREE.Mesh(new THREE.PlaneGeometry(1600, 58), new THREE.MeshBasicMaterial({ color: '#07050c' })); gap.rotation.x = -Math.PI/2; gap.position.y = .25; gap.visible = false; scene.add(gap);
+const lip = [-1,1].map(q => { const e = new THREE.Mesh(new THREE.PlaneGeometry(1600, 5), new THREE.MeshBasicMaterial({ color: '#8f8f5e' })); e.rotation.x = -Math.PI/2; e.position.set(0, .3, q*31); gap.userData[q] = e; e.visible = false; scene.add(e); return e; });
+function rift(m, u, rest, dt) {
+  const B = m.blink; gap.visible = !!B; lip.forEach(e => e.visible = !!B); if (!B) { if (!m.wall) holder.position.z = m.dummy && m.dummy[0] === 'chase' ? -68 : 0; holder.visible = true; return; }
+  const [a, b, d] = B, gone = !rest && u > a && u < b; holder.position.z = rest || u >= b ? -d : d; holder.visible = !gone; if (rest || dt <= 0) return; const r = Math.random;
+  const burst = (z, n, inn) => { for (let i = 0; i < n; i++) { const p = new THREE.Vector3((r()-.5)*40, r()*40, z+(r()-.5)*96), v = new THREE.Vector3((r()-.5)*30, 10+r()*30, (r()-.5)*30); if (inn) { v.set(-p.x*2.4, (18-p.y)*2.4, (z-p.z)*2.4); } spawn('portal', p, v, .35+r()*.45, 1.6+r()*2, -10); } };
+  if (u > a-.1 && u < a) burst(d, 3, true); if (u > a && (last || 0) <= a) burst(d, 46); if (gone) for (let i = 0; i < 4; i++) { const k = (u-a)/(b-a); spawn('portal', new THREE.Vector3((r()-.5)*10, 14+r()*12, d-2*d*k), new THREE.Vector3((r()-.5)*12, (r()-.5)*12, 0), .3, 2.4, 0); } if (u > b && (last || 0) <= b) { burst(-d, 50); shake = 1.4; }
+}
+// cavalos de fogo: faisca na crina e na cauda, e pegada em chama quando corre
+// rastro: a chama nasce 1 s depois da passagem, dura 2 s, nao espalha e fere quem pisa
+const fireTex = pal => [0,1,2,3].map(f => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), H = (i, q) => { const v = Math.sin((i+1)*(12.9+q*7.7)+f*(3.1+q))*43758.5; return v-Math.floor(v); }; for (let i = 0; i < 16; i++) { const e = 1-Math.abs(i-7.5)/9, h = Math.round(3+e*(5+8*H(i >> 1, 0))); for (let k = 0; k < h; k++) { const t = k/h, n = t < .28 ? 0 : t < .55 ? 1 : t < .82 ? 2 : 3; if (t > .5 && H(i*3+k, 1) < .22) continue; x.fillStyle = pal[n]; x.fillRect(i, 15-k, 1, 1); } } const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; return new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .4, side: THREE.DoubleSide }); });
+const fireM = { fire: fireTex(['#fff3a8','#ffc23a','#f0761c','#b8330f']), soul: fireTex(['#e8ffff','#8ff2f2','#2cc3d2','#11788f']) }, fg = new THREE.PlaneGeometry(15, 16); fg.translate(0, 8, 0);
+const blazes = Array.from({ length: 60 }, () => { const g = new THREE.Group(); for (const a of [.78,-.78]) { const e = new THREE.Mesh(fg, fireM.fire[0]); e.rotation.y = a; g.add(e); } g.visible = false; scene.add(g); return { g, on: false, age: 0 }; }); let since = 0, side = 1;
+function wake(dt, sp) {
+  const k = FLAME[cur]; for (const b of blazes) if (b.on) { b.age += dt; b.z += sp*dt; if (b.age > 3 || !k) { b.on = b.g.visible = false; continue; } b.g.visible = b.age > 1; if (!b.g.visible) continue; const a = b.age-1, q = Math.min(1, a/.12)*Math.min(1, (2-a)/.45); b.g.position.set(b.x, .2, b.z); b.g.scale.set(.8+.2*q, Math.max(.05, q*b.h), .8+.2*q); b.g.children.forEach((e, i) => e.material = fireM[k][Math.floor(clock*11+b.s+i) % 4]); }
+  if (!k || dt <= 0 || sp <= 0) return; since += sp*dt; while (since > 13) { since -= 13; const b = blazes.find(o => !o.on); if (!b) break; side = -side; Object.assign(b, { on: true, age: 0, x: side*4.5+(Math.random()-.5)*3, z: holder.position.z+(Math.random()-.5)*6, h: .8+Math.random()*.45, s: Math.floor(Math.random()*4) }); }
+}
+const FLAME = { ember_steed: 'fire', soul_steed: 'soul' };
+function burn(dt, sp) {
+  const k = FLAME[cur]; if (!k || dt <= 0) return; const r = Math.random, at = (b, x, y, z) => beast.bones[b].g.localToWorld(new THREE.Vector3(x, y, z));
+  if (r() < .4) spawn(k, at('mane', (r()-.5)*3, r()*10, r()*3), new THREE.Vector3((r()-.5)*8, 14+r()*12, 6+sp*.35), .35+r()*.3, 1.8, -10); if (r() < .5) spawn(k, at('tail2', (r()-.5)*4, 0, r()*8), new THREE.Vector3((r()-.5)*8, 10+r()*12, 6+sp*.35), .35+r()*.35, 2, -10); if (r() < .15) spawn(k, at('core', (r()-.5)*7, 0, (r()-.5)*10), new THREE.Vector3((r()-.5)*10, 18, sp*.35), .3, 1.4, -10);
+}
+// rastro das garras: tres riscos claros que somem rapido
+const slashM = ['#ffffff','#e9e4d2','#c9c2ab'].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .92, depthWrite: false })), slash = Array.from({ length: 150 }, () => { const e = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), slashM[0]); e.visible = false; e.life = 0; scene.add(e); return e; }), tipWas = {};
+function claws(m, u, dt) {
+  for (const e of slash) if (e.life > 0) { e.life -= dt; if (e.life <= 0) e.visible = false; else { const f = 1-e.life/.2; e.material = slashM[f < .35 ? 0 : f < .7 ? 1 : 2]; const w = Math.max(.15, 1.5*(1-f)); e.scale.x = w; e.scale.y = w; } }
+  for (const [a, b, n] of m.claws || []) { if (u < a || u > b) { delete tipWas[n]; continue; } const B = beast.bones[n], s = n.includes('r_low') ? 1 : -1, now = [2.8,4.8,6.8].map(x => B.g.localToWorld(new THREE.Vector3(s*x-B.piv[0], .5-B.piv[1], -16-B.piv[2]))), old = tipWas[n]; tipWas[n] = now; if (!old) continue;
+    now.forEach((p, i) => { const e = slash.find(q => q.life <= 0); if (!e || p.distanceTo(old[i]) > 60) return; e.life = .2; e.visible = true; e.position.copy(p).add(old[i]).multiplyScalar(.5); e.scale.set(1.5, 1.5, p.distanceTo(old[i])+.6); e.up.set(0, 1, 0); e.lookAt(p); }); }
+}
+// casco que risca: torroes voam para tras e fica a marca no chao
+const clodC = ['#6b4a2a','#573a20','#7d5a36'].map(c => new THREE.MeshLambertMaterial({ color: c }));
+function strokes(m, u, dt) { for (const [a, b, n] of m.strokes || []) if (u > a && u < b) { const q = beast.bones[n].g.getWorldPosition(new THREE.Vector3()), r = Math.random; q.y = 1; q.z += 2; for (let i = 0; i < 2; i++) spawn('clod', q, new THREE.Vector3((r()-.5)*36, 26+r()*52, 60+r()*90), .45+r()*.35, 1.4+r()*2, 230); if (r() < .5) spawn('dust', q, new THREE.Vector3((r()-.5)*20, 8+r()*12, 20+r()*40), .5, 4, 20); } }
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(17, 10), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false })); shadow.rotation.x = -Math.PI/2; scene.add(shadow);
 const wall = new THREE.Mesh(new THREE.BoxGeometry(128, 256, 128), new THREE.MeshLambertMaterial({ map: gt.clone() })); wall.material.map.image = gc; wall.material.map.repeat.set(2, 4); wall.position.set(0, 128, -64); scene.add(wall);
 // particulas de cubo
-const parts = [], pg = new THREE.BoxGeometry(1,1,1), PC = { fire: ['#fff0a0','#ffb03a','#f0761c','#a82a10','#3a2622'], web: ['#ffffff','#e4e4e4','#cfcfcf'], sand: ['#e6d59c','#cfbb7f','#b9a468'], dust: ['#b9ad93','#a39880'], venom: ['#b8f05a','#7cc93a','#4a8a22'], spit: ['#f3f0d8','#d9d3ae'], bubble: ['#dff6ff','#9fdcf2'], smoke: ['#6a6460','#4a4643','#8a8580'], spark: ['#ffd36a','#ff9a2e','#d4501a'], wind: ['#ffffff','#e8f4fb','#cfe6f3'], steam: ['#f4f1ea','#d8d3ca','#b3ada4','#8d877f'], fume: ['#b9afa8','#8a807b','#5f5754','#3f3a39'], boom: ['#fff6c8','#ffb03a','#f0761c','#6a6460','#3a3634'], splash: ['#ffffff','#bfe4f5','#6db4de'], ring: ['#b9ad93','#a39880'] };
+const parts = [], pg = new THREE.BoxGeometry(1,1,1), PC = { soul: ['#e4ffff','#7eeef0','#25b9cc','#0d6f86','#123038'], portal: ['#f0b8ff','#c774f0','#8a35c0','#4a1870'], spore: ['#5fe0cf','#2fbcab','#f59a34'], fire: ['#fff0a0','#ffb03a','#f0761c','#a82a10','#3a2622'], web: ['#ffffff','#e4e4e4','#cfcfcf'], sand: ['#e6d59c','#cfbb7f','#b9a468'], dust: ['#b9ad93','#a39880'], venom: ['#b8f05a','#7cc93a','#4a8a22'], spit: ['#f3f0d8','#d9d3ae'], bubble: ['#dff6ff','#9fdcf2'], smoke: ['#6a6460','#4a4643','#8a8580'], clod: ['#7d5a36','#6b4a2a','#573a20'], spark: ['#ffd36a','#ff9a2e','#d4501a'], wind: ['#ffffff','#e8f4fb','#cfe6f3'], steam: ['#f4f1ea','#d8d3ca','#b3ada4','#8d877f'], fume: ['#b9afa8','#8a807b','#5f5754','#3f3a39'], boom: ['#fff6c8','#ffb03a','#f0761c','#6a6460','#3a3634'], splash: ['#ffffff','#bfe4f5','#6db4de'], ring: ['#b9ad93','#a39880'] };
 const pm = {}; for (const k in PC) pm[k] = PC[k].map(c => new THREE.MeshBasicMaterial({ color: c }));
 for (let i = 0; i < 170; i++) { const m = new THREE.Mesh(pg, pm.fire[0]); m.visible = false; scene.add(m); parts.push({ m, life: 0 }); }
 const V = new THREE.Vector3(), Q = new THREE.Quaternion();
@@ -75,6 +149,10 @@ function fx(meta, u, dt, sp) {
   if (meta.fx === 'tnt') for (const [k, x, z] of [[.24,-6,-5],[.4,6,3],[.56,-5,6]]) if (hit(k) && opt.saddle) shoot('tnt', at('bay', x, -12, z), new THREE.Vector3(0, -20, 0));
   if (meta.fx === 'sand' && ((u > .08 && u < .42) || (u > .68 && u < .88))) for (let i = 0; i < 3; i++) spawn('sand', V.set((r()-.5)*44, 1, (r()-.5)*50), new THREE.Vector3((r()-.5)*50, 40+r()*50, (r()-.5)*50), .5+r()*.3, 3, 190);
   if (meta.fx === 'dust' && r() < .7) spawn('dust', V.set((r()-.5)*16, 1, 10+r()*8), new THREE.Vector3((r()-.5)*16, 14+r()*14, 60), .4, 3, 30);
+  if (meta.fx === 'spore' && u > .12 && u < .9) for (let i = 0; i < 2; i++) spawn('spore', at('body', (r()-.5)*24, 14+r()*8, (r()-.5)*24), new THREE.Vector3((r()-.5)*46, 8+r()*16, (r()-.5)*46), .9+r()*.6, 1.6+r()*1.4, -2);
+  if (meta.fx === 'blaze' && u > .12 && u < .85) for (let i = 0; i < 2; i++) spawn(FLAME[cur], at(r() < .6 ? 'mane' : 'crest', (r()-.5)*4, r()*12, 0), new THREE.Vector3((r()-.5)*30, 34+r()*40, (r()-.5)*30), .45+r()*.3, 3, -20);
+  if (meta.fx === 'nova' && u > meta.at && (last || 0) <= meta.at) for (let i = 0; i < 56; i++) { const a = i/56*6.283; spawn(FLAME[cur], new THREE.Vector3(Math.cos(a)*10, 2, -16+Math.sin(a)*10), new THREE.Vector3(Math.cos(a)*105, 10+r()*20, Math.sin(a)*105), .4+r()*.25, 4, 0); }
+  if (meta.fx === 'lava') { for (const [b, z] of [['body',-8],['tail2',28],['tail4',50]]) if (r() < .3) { const q = beast.bones[b], g = q.g.localToWorld(new THREE.Vector3((r()-.5)*12, 0, z-q.piv[2])); g.y = 12; spawn(r() < .35 ? 'spark' : 'fire', g, new THREE.Vector3((r()-.5)*44, 16+r()*30, 30+r()*30), .3+r()*.35, r() < .5 ? 2 : 3, 120); } }
   if (meta.fx === 'wind') for (const d of [1, -1]) if (r() < .55) spawn('wind', V.set(d*(26+r()*18), 62+(r()-.5)*66, -40+r()*20), new THREE.Vector3(d*8, 0, 230+r()*60), .5+r()*.2, 2.6, 0);
   if (meta.fx === 'ring' && u > .59 && last < .59) for (let i = 0; i < 34; i++) { const a = i/34*6.28; spawn('ring', V.set(Math.sin(a)*14, 2, -10+Math.cos(a)*14), new THREE.Vector3(Math.sin(a)*120, 26+r()*16, Math.cos(a)*120), .45, 4, 90); }
   if (meta.fx === 'splash' && ((u > .1 && last <= .1) || (u > .84 && last <= .84))) for (let i = 0; i < 36; i++) spawn('splash', V.set((r()-.5)*22, 11, (r()-.5)*34), new THREE.Vector3((r()-.5)*70, 60+r()*70, (r()-.5)*70), .7, 3, 230);
@@ -99,7 +177,7 @@ function play(a) { if (!beast.data.anim[a]) a = Object.keys(beast.data.anim)[0];
 function open(n, kit) {
   if (cur !== n) { cur = n; const [sky, gr, d] = INFO[n]; if (beast) { holder.remove(beast.group); beast.dispose(); }
     beast = new Beast(n); holder.add(beast.group); beast.bones.seat.g.add(riderB.group); reins.reset(); zoom = 1; anim = 'idle'; kitNow = {};
-    const c = new THREE.Color(sky); scene.background = c; scene.fog = new THREE.Fog(c, 130+d, 420+d*1.7); const night = n === 'night_scorpion' || n === 'phantom'; amb.intensity = night ? .5 : .66; amb.color.set(night ? '#aab8ff' : '#ffffff'); sun.intensity = night ? .34 : .62;
+    const c = new THREE.Color(sky); scene.background = c; scene.fog = new THREE.Fog(c, (130+d)*(FLAME[n] ? 2.2 : 1), (420+d*1.7)*(FLAME[n] ? 2.2 : 1)); const night = n === 'night_scorpion' || n === 'phantom'; amb.intensity = night ? .5 : .66; amb.color.set(night ? '#aab8ff' : '#ffffff'); sun.intensity = night ? .34 : .62;
     const h = c.getHSL({}), a = new THREE.Color().setHSL(h.h, Math.max(.3, h.s), Math.max(.68, h.l)); document.documentElement.style.setProperty('--sky', '#'+a.getHexString());
     const x = gc.getContext('2d'); seed = 11; for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) { const v = rnd(); x.fillStyle = gr[v < .58 ? 0 : v < .8 ? 1 : 2]; x.fillRect(i, j, 1, 1); } gt.needsUpdate = true; wall.material.map.needsUpdate = true; rockM[0].color.set(gr[2]); rockM[1].color.set(gr[0]); gear(); }
   armor(kit || {});
@@ -124,14 +202,15 @@ function frame(dt) {
   beast.pose(P); beast.lastPose = P;
   const alt = m.alt || 0, wt = !!m.water, sp = (m.speed || 0)*16; scroll += (rest ? sp*.4 : sp)*dt;
   holder.position.y = alt-(calm ? 0 : Math.abs(Math.sin(clock*60))*shake*.35); holder.rotation.x = m.wall ? Math.PI/2 : 0; if (m.wall) holder.position.set(0, 58, 0); wall.visible = !!m.wall; wall.material.map.offset.y = m.wall ? scroll/64 : 0;
-  const deep = m.water === 2, gy = deep ? 0 : wt ? -46 : 0; ground.position.y = gy; water.visible = wt && !deep; water.position.y = 11.5; rocks.position.y = gy;
+  const deep = m.water === 2, gy = deep ? 0 : wt ? -46 : 0; ground.position.y = gy; water.visible = wt && !deep; water.material = m.lava && wt ? lavaM : waterM; lt.offset.y = scroll/64; lt.offset.x = clock*.02; water.position.y = 11.5; prey(m, u, dt, rest); doll(m, u, L, rest); claws(m, rest ? 2 : u, dt); if (!rest && dt > 0) strokes(m, u, dt); rocks.position.y = gy;
+  rift(m, u, rest, dt); burn(rest ? 0 : dt, sp); wake(dt, rest ? sp*.4 : sp);
   caps.update(beast, holder, m, rest ? 1+(t-L)/L : u, L, clock); if (caps.landed) sfx.play('land'); if (caps.landed) for (let i = 0; i < 12; i++) spawn('dust', V.copy(caps.landed).add(holder.position), new THREE.Vector3((Math.random()-.5)*70, 14+Math.random()*24, (Math.random()-.5)*70), .5, 4, 60);
   trails.update(beast, rest ? null : m.trail, u, sp, dt);
-  reins.update(beast, riderB, opt.saddle, riderB.group.visible);
+  reins.update(beast, riderB, opt.saddle && holder.visible, riderB.group.visible);
   const g = m.wall ? 0 : scroll; gt.offset.y = g/64; rocks.children.forEach(r => { r.userData.z ??= r.position.z; r.position.z = ((r.userData.z+g+450) % 900+900) % 900-450; r.visible = !m.wall; });
-  const big = cur === 'happy_ghast'; shadow.visible = !m.wall && (!wt || deep); shadow.position.y = .3; shadow.scale.setScalar(big ? 2.7 : alt ? 1.5 : 1.05);
+  const big = cur === 'happy_ghast'; shadow.visible = !m.wall && (!wt || deep); shadow.position.y = .32; shadow.position.z = holder.position.z; if (!holder.visible) shadow.visible = false; shadow.scale.setScalar(big ? 2.7 : alt ? 1.5 : 1.05);
   cue(m, u, dt, rest); if (!rest) fx(m, u, dt); snort(m.snort, clock-t0, dt); last = rest ? 1 : u; tick(dt);
-  const D = INFO[cur], por = Math.max(1, 1.15/cam.aspect), far = /leap|jump|dive|takeoff|swoop|gore|toss/.test(anim), ry = P.root && P.root.position ? P.root.position[1] : 0, d = D[2]*zoom*por*(m.wall ? 1.45 : far ? 1.42 : alt > 20 ? 1.2 : 1.12), y = yaw*R, p = pitch*R, cy = m.wall ? 62 : D[3]+alt+8+(far ? Math.max(0, ry)*.6 : 0);
+  const D = INFO[cur], por = Math.max(1, 1.15/cam.aspect), far = /leap|jump|dive|takeoff|swoop|gore|toss|devour|rift/.test(anim), ry = P.root && P.root.position ? P.root.position[1] : 0, d = D[2]*zoom*por*(m.wall ? 1.45 : m.blink ? 1.75 : m.dummy && m.dummy[0] === 'pull' ? 1.5 : m.dummy && m.dummy[0] === 'chase' ? 2.05 : far ? 1.42 : alt > 20 ? 1.2 : 1.12), y = yaw*R, p = pitch*R, cy = m.wall ? 62 : D[3]+alt+8+(far ? Math.max(0, ry)*.6 : 0);
   cam.position.set(Math.sin(y)*Math.cos(p)*d, Math.max(4, cy+Math.sin(p)*d), -Math.cos(y)*Math.cos(p)*d); if (m.wall) cam.position.set(Math.sin(y+1.1)*Math.cos(p)*d, cy+Math.sin(p)*d, Math.abs(Math.cos(y+1.1)*Math.cos(p)*d)+10); cam.lookAt(0, cy, 0); if (shake > .02 && !calm) { cam.position.y += Math.sin(clock*88)*shake; cam.position.x += Math.sin(clock*67)*shake*.5; } ren.render(scene, cam);
 }
 // ---- cenas do War Wolf como ele e no jogo: a mesma conta do mod (WarWolf, WarWolfAnimator) e da AzureLib
