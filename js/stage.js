@@ -46,12 +46,19 @@ const holderOut = 0;
 const riderB = new Beast('rider'), reins = new Reins(scene), caps = new Captives(), trails = new Trails(scene); caps.add(holder);
 // som, poeira do passo e tremor
 const sfx = new Sfx(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, PUFF = { titan_bull: [9,4.2,.8], war_boar: [7,3.4,.6], terror_bird: [13,3.8,1], marsh_buffalo: [6,4.4,.7] }; let shake = 0, talk = 1, puffed = false;
+// uma batida por pata que encosta: forca pela velocidade da pata, tamanho do som pelo tempo ate a proxima
+let paws = null;
+function touch(L, run, v) {
+  if (!L.length) return; const [step, w] = VOICE[cur], busy = ['slam','stampf','clawhit','land'].some(n => sfx.c && sfx.c.currentTime-(sfx.at[n] ?? -9) < .09), f = PUFF[cur];
+  if (L[0].flight > .3 && !busy) { sfx.play('land', .5+w*.5); }
+  else if (!busy) for (const t of L) sfx.play(step, w*Math.min(1, v ? .3+v*.045+.4*t.force : .4+.6*t.force), (step === 'heavy' ? 1.3-w*.3 : 1.2-w*.22)*(1.08-.12*t.force), .02, Math.max(.1, Math.min(.42, t.since*.62)));
+  if (cur === 'marsh_buffalo' && run) shake = Math.max(shake, 1);
+  if (f && run) for (const t of L) { const at = t.at.clone(); at.y = 1.5; for (let i = 0; i < f[0]; i++) { const r = Math.random; spawn('dust', at, new THREE.Vector3((r()-.5)*46, 16+r()*34*f[2], 40+r()*110*f[2]), .35+r()*.35, f[1]*(.7+r()*.6), 46); } }
+}
 function cue(m, u, dt, rest) {
-  shake *= Math.exp(-dt*8); sfx.poll(); if (dt <= 0) return; const [step, w, voice, effort] = VOICE[cur], was = last === null ? -1 : last, an = beast.data.anim[anim], hit = p => !rest && (u >= was ? u > p && was <= p : an.loop && (p > was || p < u)), run = /^(run|charge|boost)$/.test(anim), P = 1.25-w*.35;
-  for (const [p, bone] of footfalls(beast, anim)) if (hit(p)) {
-    sfx.play(step, w*(run ? 1 : .55), step === 'heavy' ? 1.3-w*.3 : 1.18-w*.22, .045); const f = PUFF[cur]; if (cur === 'marsh_buffalo') shake = Math.max(shake, run ? 1 : 0);
-    if (f && run) { const q = beast.bones[bone].g; q.updateWorldMatrix(true, false); const at = q.getWorldPosition(new THREE.Vector3()); at.y = 1.5; for (let i = 0; i < f[0]; i++) { const r = Math.random; spawn('dust', at, new THREE.Vector3((r()-.5)*46, 16+r()*34*f[2], 40+r()*110*f[2]), .35+r()*.35, f[1]*(.7+r()*.6), 46); } }
-  }
+  shake *= Math.exp(-dt*8); sfx.poll(); if (dt <= 0) return; const [step, w, voice, effort] = VOICE[cur], was = last === null ? -1 : last, an = beast.data.anim[anim], hit = p => !rest && (u >= was ? u > p && was <= p : an.loop && (p > was || p < u)), run = /^(run|charge|boost)$/.test(anim);
+  if (!paws || paws.beast !== beast) paws = new Paws(beast); if (last === null) paws.reset();
+  if (!m.water && !m.alt) touch(paws.update(dt, anim), run, m.speed);
   for (const [p, s] of (OWNCUE[cur] || {})[anim] || CUES[anim] || []) if (hit(p)) { sfx.play(s === 'voice' ? voice : s === 'effort' ? effort : s, 1, 1); if (s === 'slam') shake = 2.4; if (s === 'clawhit') shake = 1.3; if (s === 'ravroar') shake = 2; if (s === 'lionroar' || s === 'grizroar' || s === 'bullroar') shake = 1.4; if (s === 'roar') shake = 1.6;
     if (s === 'stampf') { shake = 2.2; for (const n of ['leg_fl_low','leg_fr_low']) { const at = beast.bones[n].g.getWorldPosition(new THREE.Vector3()); at.y = 1.5; for (let i = 0; i < 12; i++) { const r = Math.random; spawn('dust', at, new THREE.Vector3((r()-.5)*90, 14+r()*40, (r()-.6)*90), .4+r()*.35, 4.2, 60); } } } }
   // enquanto ruge, a cena treme
@@ -268,7 +275,6 @@ function leg(n, target, w) {
 function gait(v, dt) {
   const L = n => beast.data.anim[n].animation_length; let w = v <= 1.6 ? [1-v/1.6, v/1.6, 0] : v <= 8 ? [0, 1-(v-1.6)/6.4, (v-1.6)/6.4] : [0,0,1]; if (!azure) w = v < .4 ? [1,0,0] : v < 4 ? [0,1,0] : [0,0,1];
   const was = G.ph; G.ph += dt*(w[0]/L('idle')+w[1]/L('walk')+w[2]/L('run')*Math.max(1, v/8)); const wrap = G.ph >= 1; G.ph %= 1; const s = n => beast.sample(n, G.ph*L(n));
-  if (v > .5 && G.y <= G.floor+.5) for (const [p] of footfalls(beast, v > 4.8 ? 'run' : 'walk')) if (wrap ? p > was || p <= G.ph : p > was && p <= G.ph) sfx.play('paw', v > 4.8 ? .5 : .28, 1.07, .045);
   return w[1]+w[2] === 0 ? s('idle') : w[2] === 0 ? mix(s('idle'), s('walk'), w[1]) : mix(s('walk'), s('run'), w[2]);
 }
 function foe(z, x = 0) { const f = foes[0]; f.group.visible = true; f.mat.color.set('#ffffff'); G.foe = { f, x, z, y: 0, vx: 0, vy: 0, vz: 0, hit: 0 }; }
@@ -293,7 +299,7 @@ function gameFrame(dt) {
       if (o.hit) { o.hit += dt; o.vy -= 420*dt; o.y += o.vy*dt; o.x += o.vx*dt; o.z += o.vz*dt+d; if (o.y < 0) { o.y = 0; o.vz *= .5; o.vx *= .5; } o.f.mat.color.set(o.hit < .4 ? '#ff7b6b' : '#ffffff'); }
       const a = Math.min(1, o.hit*2.4); o.f.group.position.set(o.x, o.y+(o.hit ? a*2 : 0), o.z); o.f.group.rotation.set(a*1.45, Math.PI, 0, 'YXZ'); const w = o.hit ? 0 : Math.sin(clock*7)*22; o.f.pose({ c_arm_r: { rotation: [-86, 0, 0] }, c_arm_l: { rotation: [-86, 0, 0] }, c_leg_r: { rotation: [w, 0, 0] }, c_leg_l: { rotation: [-w, 0, 0] } });
       if (o.z > 150) { o.f.group.visible = false; G.foe = null; G.next = t+.5; } }
-    if (leap && (G.vy !== 0 || G.y > 0)) { G.y += G.vy*dt; G.vy -= 380*dt; if (G.y <= 0) { G.y = 0; G.vy = 0; sfx.play('land', .8); for (let i = 0; i < 10; i++) spawn('dust', v3((Math.random()-.5)*16, 1.5, (Math.random()-.5)*20), v3((Math.random()-.5)*50, 16+Math.random()*20, 60), .4, 3.4, 50); } }
+    if (leap && (G.vy !== 0 || G.y > 0)) { G.y += G.vy*dt; G.vy -= 380*dt; if (G.y <= 0) { G.y = 0; G.vy = 0; for (let i = 0; i < 10; i++) spawn('dust', v3((Math.random()-.5)*16, 1.5, (Math.random()-.5)*20), v3((Math.random()-.5)*50, 16+Math.random()*20, 60), .4, 3.4, 50); } }
   }
   P = gait(G.v, dt); const fade = (u, L) => clamp(Math.min(u/.1, (L-u)/.12), 0, 1);
   if (G.bite >= 0) { G.bite += dt; const L = .7/1.3, k = fade(G.bite, L), S = beast.sample('attack', Math.min(.7, G.bite*1.3)); if (G.bite > L) G.bite = -1; else { const M = mix(P, S, k); for (const b of azure ? NECK : Object.keys(M)) P[b] = M[b]; } }
@@ -304,6 +310,7 @@ function gameFrame(dt) {
   P.root = { rotation: (P.root || {}).rotation || [0,0,0], position: ((P.root || {}).position || [0,0,0]).map((v, i) => i === 1 ? v-G.stoop*plant : v) };
   beast.pose(P); beast.lastPose = P; holder.position.set(0, G.y, 0); beast.group.updateWorldMatrix(true, true);
   if (plant > 0) for (const n of FEETS) { const f = beast.bones[n+'_low'].g.localToWorld(v3(0, n.startsWith('leg_f') ? -8 : -9, 0)), to = f.clone(); to.y += G.stoop*plant+clamp(gnd(f)-G.y, -9.6, 9.6); leg(n, to, plant); }
+  if (!paws || paws.beast !== beast) paws = new Paws(beast); if (t <= dt) paws.reset(); beast.group.updateWorldMatrix(true, true); touch(paws.update(dt, G.v > 4.8 ? 'run' : 'walk', p => gnd(p)-G.y), G.v > 4.8, G.v);
   if (azure && dt > 0) { const mv = v3(sx, oldY-G.y, sz); spring('tail', ['tail','tail2'], [0,0,11], .35, .3, .002, 1, 50*R, mv, ticks); for (const e of ['ear_r','ear_l']) spring(e, [e], [0,4.5,0], .45, .25, 0, .6, 30*R, mv, ticks); } else if (dt === 0) for (const k in G.keep || {}) beast.bones[k].g.quaternion.copy(G.keep[k]);
   if (dt > 0) { G.keep = {}; for (const k of ['tail','tail2','ear_r','ear_l']) G.keep[k] = beast.bones[k].g.quaternion.clone(); }
   reins.update(beast, riderB, opt.saddle, riderB.group.visible); if (boneM.visible) riderB.bones.r_arm_r.g.rotation.set(2.3, 0, .15);
