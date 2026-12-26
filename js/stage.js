@@ -116,6 +116,7 @@ function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w ||
   if (stage.id === 'stage') { if (w > 900) cam.setViewOffset(w, h, -w*.17, -h*.02, w, h); else cam.setViewOffset(w, h, 0, -h*.17, w, h); } else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
 const ro = new ResizeObserver(size); ro.observe(stage);
 function frame(dt) {
+  if (anim.startsWith('g_') && view !== 'bench') return gameFrame(dt);
   const m = beast.data.meta[anim] || {}, an = beast.data.anim[anim], L = an.animation_length; clock += dt; let t = clock-t0, rest = 0;
   if (!an.loop) { t = t % (L+.7); if (t > L) rest = 1; }
   const u = Math.min(1, (an.loop ? t % L : t)/L); let P = beast.sample(anim, rest ? L : t);
@@ -133,8 +134,97 @@ function frame(dt) {
   const D = INFO[cur], por = Math.max(1, 1.15/cam.aspect), far = /leap|jump|dive|takeoff|swoop|gore|toss/.test(anim), ry = P.root && P.root.position ? P.root.position[1] : 0, d = D[2]*zoom*por*(m.wall ? 1.45 : far ? 1.42 : alt > 20 ? 1.2 : 1.12), y = yaw*R, p = pitch*R, cy = m.wall ? 62 : D[3]+alt+8+(far ? Math.max(0, ry)*.6 : 0);
   cam.position.set(Math.sin(y)*Math.cos(p)*d, Math.max(4, cy+Math.sin(p)*d), -Math.cos(y)*Math.cos(p)*d); if (m.wall) cam.position.set(Math.sin(y+1.1)*Math.cos(p)*d, cy+Math.sin(p)*d, Math.abs(Math.cos(y+1.1)*Math.cos(p)*d)+10); cam.lookAt(0, cy, 0); if (shake > .02 && !calm) { cam.position.y += Math.sin(clock*88)*shake; cam.position.x += Math.sin(clock*67)*shake*.5; } ren.render(scene, cam);
 }
+// ---- cenas do War Wolf como ele e no jogo: a mesma conta do mod (WarWolf, WarWolfAnimator) e da AzureLib
+const GAME = { war_wolf: {
+  g_ride: ['Do passo ao galope', 'Parado, andar e correr se misturam pela velocidade. Na curva, a cauda e as orelhas ficam para trás.'],
+  g_step: ['Patas nos degraus', 'Cada pata procura o chão de verdade. O corpo desce para a pata mais baixa alcançar.'],
+  g_snap: ['Morder correndo', 'Só o pescoço morde: as pernas seguem no galope. 7 de dano.'],
+  g_leap: ['Bote', 'O pulo em cima de um monstro vira mordida, 50% mais forte.'],
+  g_howl: ['Uivo com osso', 'Montado, clique direito com um osso. Marca os monstros a 24 blocos por 8 s. O osso não gasta.'] } };
+const inGame = () => !!(GAME[cur] && GAME[cur][anim]);
+let azure = true, G = null;
+const FEETS = ['leg_fr','leg_fl','leg_br','leg_bl'], NECK = ['neck','head','jaw','ear_r','ear_l'], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+// perfil do chao em pixels: [comprimento, altura]
+const STEPS = [[96,0],[24,8],[24,16],[24,24],[72,24],[24,16],[24,8],[48,0],[40,8]], STEPL = STEPS.reduce((a, s) => a+s[0], 0);
+const heightAt = s => { s = ((s%STEPL)+STEPL)%STEPL; for (const [l, h] of STEPS) { if (s < l) return h; s -= l; } return 0; };
+const slabs = Array.from({ length: 60 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial({ color: '#9a9a98' })); m.visible = false; scene.add(m); return m; });
+const foes = [0,1,2].map(() => { const b = new Beast('captive'); b.group.visible = false; scene.add(b.group); const glow = []; b.group.traverse(e => { if (e.isMesh) glow.push(e); });
+  b.glow = glow.map(e => { const s = new THREE.Mesh(e.geometry, new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.BackSide, fog: false })); e.geometry.computeBoundingBox(); const c = e.geometry.boundingBox.getCenter(v3()), z = e.geometry.boundingBox.getSize(v3()), k = v3((z.x+2)/z.x, (z.y+2)/z.y, (z.z+2)/z.z); s.scale.copy(k); s.position.copy(c).sub(c.clone().multiply(k)); s.visible = false; e.add(s); return s; }); return b; });
+const boneM = new THREE.Mesh(new THREE.BoxGeometry(1.4, 9, 1.4), new THREE.MeshLambertMaterial({ color: '#e9e4d0' })); { const k = new THREE.BoxGeometry(3.4, 1.8, 1.8); for (const y of [-4.5, 4.5]) { const e = new THREE.Mesh(k, boneM.material); e.position.y = y; boneM.add(e); } } boneM.position.set(0, -11, -2); boneM.rotation.x = 1.2; boneM.visible = false; riderB.bones.r_arm_r.g.add(boneM);
+function clearGame() { slabs.forEach(m => m.visible = false); foes.forEach(f => { f.group.visible = false; f.mat.color.set('#ffffff'); f.glow.forEach(g => g.visible = false); }); boneM.visible = false; holder.rotation.y = 0; rocks.position.x = 0; gt.offset.x = 0; G = null; }
+function startGame() { clearGame(); G = { t: 0, v: 0, ph: 0, s: 0, x: 0, h: 0, y: 0, stoop: 0, spring: {}, bite: -1, vy: 0, wait: 0, mark: 0, foe: null, next: 0, i: 0, hist: 0 }; }
+const swing = (bone, q) => { const p = bone.parent.getWorldQuaternion(new THREE.Quaternion()), i = p.clone(); i.invert ? i.invert() : i.inverse(); bone.quaternion.premultiply(i.multiply(q).multiply(p)); bone.updateWorldMatrix(true, true); };
+const wpos = b => b.getWorldPosition(v3());
+// AzSpringBone: cada junta e um peso numa mola, presa pelo comprimento
+function spring(id, bones, tip, k, damp, grav, inertia, max, move, ticks) {
+  const g = bones.map(n => beast.bones[n].g), T = [...g.map(wpos), g[g.length-1].localToWorld(v3(...tip))]; let S = G.spring[id];
+  if (!S) S = G.spring[id] = { p: T.map(p => p.clone()), v: T.map(() => v3()) };
+  for (let j = 1; j < T.length; j++) S.p[j].addScaledVector(move, inertia); S.p[0].copy(T[0]);
+  while (ticks > 1e-4) { const dt = Math.min(ticks, 1), keep = Math.max(0, 1-damp*dt); ticks -= dt; const old = S.p.map(p => p.clone());
+    for (let j = 1; j < T.length; j++) { const rest = T[j].clone().sub(T[j-1]).add(S.p[j-1]); S.v[j].addScaledVector(rest.sub(S.p[j]), k*dt); S.v[j].y -= grav*16*dt; S.v[j].multiplyScalar(keep); S.p[j].addScaledVector(S.v[j], dt); }
+    for (let j = 1; j < T.length; j++) { const r = T[j].clone().sub(T[j-1]), d = S.p[j].clone().sub(S.p[j-1]), a = r.angleTo(d), L = r.length(); d.normalize(); if (a > max) d.copy(r).normalize().applyAxisAngle(r.clone().cross(d).normalize(), max); S.p[j].copy(S.p[j-1]).addScaledVector(d, L); S.v[j].copy(S.p[j]).sub(old[j]).divideScalar(dt); } }
+  for (let j = 0; j < g.length; j++) { const o = wpos(g[j]), e = (j+1 < g.length ? wpos(g[j+1]) : g[j].localToWorld(v3(...tip))).sub(o).normalize(), to = S.p[j+1].clone().sub(o).normalize(); swing(g[j], new THREE.Quaternion().setFromUnitVectors(e, to)); }
+}
+// AzIkChain de dois ossos, com o joelho virado para o lado certo
+function leg(n, target, w) {
+  const f = n.startsWith('leg_f'), A = beast.bones[n].g, B = beast.bones[n+'_low'].g, tip = v3(0, f ? -8 : -9, 0), qa = A.quaternion.clone(), qb = B.quaternion.clone();
+  let a = wpos(A), b = wpos(B), c = B.localToWorld(tip.clone()); const up = a.distanceTo(b), lo = b.distanceTo(c), reach = clamp(a.distanceTo(target), Math.abs(up-lo)+.01, up+lo-.01), u = a.clone().sub(b).normalize(), v = c.clone().sub(b).normalize();
+  let ax = u.clone().cross(v); if (ax.length() < 1e-4) ax = v3(1,0,0).applyQuaternion(A.getWorldQuaternion(new THREE.Quaternion())); ax.normalize();
+  swing(B, new THREE.Quaternion().setFromAxisAngle(ax, Math.acos(clamp((up*up+lo*lo-reach*reach)/(2*up*lo), -1, 1))-Math.acos(clamp(u.dot(v), -1, 1)))); c = B.localToWorld(tip.clone());
+  swing(A, new THREE.Quaternion().setFromUnitVectors(c.sub(a).normalize(), target.clone().sub(a).normalize()));
+  const k = target.clone().sub(a).normalize(), pole = holder.localToWorld(v3(0, 8, f ? -40 : 50)).sub(a), kn = wpos(B).sub(a); kn.addScaledVector(k, -kn.dot(k)); pole.addScaledVector(k, -pole.dot(k)); if (kn.length() > .02) swing(A, new THREE.Quaternion().setFromAxisAngle(k, Math.atan2(kn.clone().cross(pole).dot(k), kn.dot(pole))));
+  if (w < 1) { A.quaternion.copy(qa.slerp(A.quaternion, w)); B.quaternion.copy(qb.slerp(B.quaternion, w)); A.updateWorldMatrix(true, true); }
+}
+function gait(v, dt) {
+  const L = n => beast.data.anim[n].animation_length; let w = v <= 1.6 ? [1-v/1.6, v/1.6, 0] : v <= 8 ? [0, 1-(v-1.6)/6.4, (v-1.6)/6.4] : [0,0,1]; if (!azure) w = v < .4 ? [1,0,0] : v < 4 ? [0,1,0] : [0,0,1];
+  const was = G.ph; G.ph += dt*(w[0]/L('idle')+w[1]/L('walk')+w[2]/L('run')*Math.max(1, v/8)); const wrap = G.ph >= 1; G.ph %= 1; const s = n => beast.sample(n, G.ph*L(n));
+  if (v > .5 && G.y <= G.floor+.5) for (const [p] of footfalls(beast, v > 4.8 ? 'run' : 'walk')) if (wrap ? p > was || p <= G.ph : p > was && p <= G.ph) sfx.play('paw', v > 4.8 ? .5 : .28, 1.07, .045);
+  return w[1]+w[2] === 0 ? s('idle') : w[2] === 0 ? mix(s('idle'), s('walk'), w[1]) : mix(s('walk'), s('run'), w[2]);
+}
+function foe(z, x = 0) { const f = foes[0]; f.group.visible = true; f.mat.color.set('#ffffff'); G.foe = { f, x, z, y: 0, vx: 0, vy: 0, vz: 0, hit: 0 }; }
+function strike(power) { const o = G.foe; o.hit = .01; o.vy = 60+power*40; o.vz = -G.v*16*.55-power*70; o.vx = o.x ? -60 : 0; sfx.play('bite', 1); sfx.play('hit', .9); const p = v3(o.x, 22, o.z); for (let i = 0; i < 10; i++) spawn('spark', p, v3((Math.random()-.5)*70, Math.random()*50, (Math.random()-.5)*70), .35, 2.2, 120); }
+function gameFrame(dt) {
+  if (!G) startGame(); clock += dt; G.t += dt; const t = G.t, ticks = dt*20, ease = k => 1-Math.pow(1-k, ticks), oldY = G.y; let want = 0, head = 0, P;
+  if (anim === 'g_ride') { const c = t%17; want = c < 2 ? 0 : c < 5 ? 1.8 : c < 7 ? 4.5 : c < 13 ? 9 : c < 15 ? 3 : 0; head = c > 3 && c < 15 ? Math.sin((c-3)/12*6.283*2)*.55 : 0; }
+  if (anim === 'g_step') { want = G.wait > 0 ? 0 : 2; if (G.wait > 0) { G.wait -= dt; } else { const a = G.s%STEPL; for (const m of [98, 122, 243, 267, 340]) if (a >= m && a < m+4 && G.mark !== m) { G.mark = m; G.wait = 1.7; } } }
+  if (anim === 'g_snap' || anim === 'g_leap') want = anim === 'g_snap' ? 8 : 7;
+  G.v = anim === 'g_step' && G.wait > 0 ? 0 : G.v+(want-G.v)*ease(.12); if (want === 0 && G.v < .05) G.v = 0; G.h += (head-G.h)*ease(.12);
+  const d = G.v*16*dt, sx = Math.sin(G.h)*d, sz = Math.cos(G.h)*d; G.s += d; G.x += sx; G.z = (G.z || 0)+sz; holder.rotation.set(0, G.h, 0);
+  // chao, blocos e altura do corpo (caixa de 1,3 bloco, como no jogo)
+  const st = anim === 'g_step'; G.floor = 0; if (st) for (let k = -10; k <= 10; k += 2) G.floor = Math.max(G.floor, heightAt(G.s+k));
+  if (anim !== 'g_leap' || G.vy === 0 && G.y <= 0) G.y = G.y < G.floor ? Math.min(G.floor, G.y+dt*110) : Math.max(G.floor, G.y-dt*90);
+  let n = 0; if (st) { let a = -Math.floor(G.s/STEPL); for (let r = Math.floor((G.s-260)/STEPL); r <= Math.floor((G.s+300)/STEPL); r++) { let q = r*STEPL; for (const [l, h] of STEPS) { if (h && n < slabs.length) { const m = slabs[n++]; m.visible = true; m.scale.set(34, h, l); m.position.set(0, h/2, -(q+l/2-G.s)); m.material.color.set(h === 8 ? '#a3a3a0' : h === 16 ? '#8f8f8c' : '#7f7f7d'); } q += l; } } } for (; n < slabs.length; n++) slabs[n].visible = false;
+  // cenas com monstro
+  if (anim === 'g_snap' || anim === 'g_leap') {
+    const leap = anim === 'g_leap'; if (!G.foe && t > G.next) foe(-330, leap ? 0 : -15); const o = G.foe;
+    if (o) { o.z += o.hit ? 0 : d; if (leap && !o.hit && o.z > -112 && G.vy === 0 && G.y <= 0) { G.vy = 150; sfx.play('snarl', .9); }
+      if (!leap && !o.hit && G.bite < 0 && o.z > -34-G.v*16*.3) { G.bite = 0; sfx.play('snarl', .9); } if (leap && G.bite < 0 && !o.hit && o.z > -52) G.bite = .1;
+      if (!o.hit && (leap ? o.z > -32 : G.bite >= .3)) strike(leap ? 1.5 : 1);
+      if (o.hit) { o.hit += dt; o.vy -= 420*dt; o.y += o.vy*dt; o.x += o.vx*dt; o.z += o.vz*dt+d; if (o.y < 0) { o.y = 0; o.vz *= .5; o.vx *= .5; } o.f.mat.color.set(o.hit < .4 ? '#ff7b6b' : '#ffffff'); }
+      const a = Math.min(1, o.hit*2.4); o.f.group.position.set(o.x, o.y+(o.hit ? a*2 : 0), o.z); o.f.group.rotation.set(a*1.45, Math.PI, 0, 'YXZ'); const w = o.hit ? 0 : Math.sin(clock*7)*22; o.f.pose({ c_arm_r: { rotation: [-86, 0, 0] }, c_arm_l: { rotation: [-86, 0, 0] }, c_leg_r: { rotation: [w, 0, 0] }, c_leg_l: { rotation: [-w, 0, 0] } });
+      if (o.z > 150) { o.f.group.visible = false; G.foe = null; G.next = t+.5; } }
+    if (leap && (G.vy !== 0 || G.y > 0)) { G.y += G.vy*dt; G.vy -= 380*dt; if (G.y <= 0) { G.y = 0; G.vy = 0; sfx.play('land', .8); for (let i = 0; i < 10; i++) spawn('dust', v3((Math.random()-.5)*16, 1.5, (Math.random()-.5)*20), v3((Math.random()-.5)*50, 16+Math.random()*20, 60), .4, 3.4, 50); } }
+  }
+  P = gait(G.v, dt); const fade = (u, L) => clamp(Math.min(u/.1, (L-u)/.12), 0, 1);
+  if (G.bite >= 0) { G.bite += dt; const L = .7/1.3, k = fade(G.bite, L), S = beast.sample('attack', Math.min(.7, G.bite*1.3)); if (G.bite > L) G.bite = -1; else { const M = mix(P, S, k); for (const b of azure ? NECK : Object.keys(M)) P[b] = M[b]; } }
+  if (anim === 'g_howl') { const c = t%9; boneM.visible = riderB.group.visible && c > .5 && c < 3.6; const u = c-1; if (u > 0 && u < 2.6) P = mix(P, beast.sample('howl', u), fade(u, 2.6)); if (c >= 1 && c-dt < 1) sfx.play('howl', 1);
+    [[-70,-150],[25,-215],[95,-130]].forEach(([x, z], i) => { const f = foes[i], w = Math.sin(clock*1.2+i)*4; f.group.visible = true; f.group.position.set(x, 0, z); f.group.rotation.set(0, Math.PI+x*.004, 0); f.pose({ c_arm_r: { rotation: [w, 0, 0] }, c_arm_l: { rotation: [-w, 0, 0] } }); f.glow.forEach(g => g.visible = c > 1.2 && c < 8.4); }); }
+  // corpo desce para a pata mais baixa (WarWolf.stoop)
+  const plant = azure && G.y <= G.floor+.5 ? 1-clamp((G.v-3)/3, 0, 1) : 0, gnd = p => st ? heightAt(G.s-p.z) : 0; let low = 0; if (st) for (const z of [-7, 10.2]) low = Math.max(low, G.y-heightAt(G.s-z)); G.stoop += (Math.min(low, 8)-G.stoop)*ease(.4);
+  P.root = { rotation: (P.root || {}).rotation || [0,0,0], position: ((P.root || {}).position || [0,0,0]).map((v, i) => i === 1 ? v-G.stoop*plant : v) };
+  beast.pose(P); beast.lastPose = P; holder.position.set(0, G.y, 0); beast.group.updateWorldMatrix(true, true);
+  if (plant > 0) for (const n of FEETS) { const f = beast.bones[n+'_low'].g.localToWorld(v3(0, n.startsWith('leg_f') ? -8 : -9, 0)), to = f.clone(); to.y += G.stoop*plant+clamp(gnd(f)-G.y, -9.6, 9.6); leg(n, to, plant); }
+  if (azure && dt > 0) { const mv = v3(sx, oldY-G.y, sz); spring('tail', ['tail','tail2'], [0,0,11], .35, .3, .002, 1, 50*R, mv, ticks); for (const e of ['ear_r','ear_l']) spring(e, [e], [0,4.5,0], .45, .25, 0, .6, 30*R, mv, ticks); } else if (dt === 0) for (const k in G.keep || {}) beast.bones[k].g.quaternion.copy(G.keep[k]);
+  if (dt > 0) { G.keep = {}; for (const k of ['tail','tail2','ear_r','ear_l']) G.keep[k] = beast.bones[k].g.quaternion.clone(); }
+  reins.update(beast, riderB, opt.saddle, riderB.group.visible); if (boneM.visible) riderB.bones.r_arm_r.g.rotation.set(2.3, 0, .15);
+  gt.offset.set(-G.x/64, G.z/64); ground_(G.z); shadow.visible = true; shadow.position.y = G.floor+.3; shadow.scale.setScalar(1.05); water.visible = wall.visible = false; ground.position.y = 0; caps.c.forEach(c => c.group.visible = false); trails.update(beast, null, 0, 0, dt); sfx.poll(); tick(dt);
+  if (++G.hist % 12 === 0) $('role').textContent = `${G.v.toFixed(1).replace('.', ',')} blocos por segundo`;
+  const D = INFO[cur], z = D[2]*zoom*Math.max(1, 1.15/cam.aspect)*({ g_snap: 1.3, g_leap: 1.55, g_howl: 1.5, g_step: 1.12 }[anim] || 1.15), a = yaw*R, p = pitch*R, cy = D[5]+(anim === 'g_step' ? 0 : 8)+G.y*(anim === 'g_leap' ? .4 : 1); G.cy = G.cy === undefined ? cy : G.cy+(cy-G.cy)*ease(.25);
+  cam.position.set(Math.sin(a)*Math.cos(p)*z, Math.max(4, G.cy+Math.sin(p)*z), -Math.cos(a)*Math.cos(p)*z); cam.lookAt(0, G.cy, anim === 'g_howl' ? -20 : 0); ren.render(scene, cam);
+}
+function ground_(g) { rocks.position.set(G.x, 0, 0); rocks.children.forEach(r => { r.userData.z ??= r.position.z; r.position.z = ((r.userData.z+g+450) % 900+900) % 900-450; r.visible = true; }); }
 
-const api = { sleep: false, paused: matchMedia('(prefers-reduced-motion:reduce)').matches, open, armor, play, gear(o) { opt = o; gear(); }, anims: () => Object.keys(beast.data.anim), has: p => Object.keys(beast.bones).some(b => b.startsWith(p)),
+const api = { sleep: false, paused: matchMedia('(prefers-reduced-motion:reduce)').matches, open, armor, play, gear(o) { opt = o; gear(); }, anims: () => Object.keys(beast.data.anim).filter(k => !(beast.data.meta[k] || {}).hidden), has: p => Object.keys(beast.bones).some(b => b.startsWith(p)),
   host(el) { if (el === stage) return; ro.unobserve(stage); stage = el; el.prepend(cv); ro.observe(el); size(); }, hide(v) { cv.style.visibility = v ? 'hidden' : ''; }, sound(v) { if (v !== undefined) sfx.set(v); return !!sfx.live; }, tapSound() { return sfx.toggle(); }, wake() { sfx.unlock(); }, onsound(f) { sfx.change = r => { if (r) sfx.ready.then(() => { talk = 0; }); f(r); }; },
   wear(k, kit) { cv.style.visibility = ''; if (cur !== k) { open(k, kit); play('idle'); yaw = 42; } else armor(kit); }, frame(dt) { frame(dt); }, set yaw(v) { yaw = v; }, stop: false };
 let prev = performance.now(), slow = 1; (function loop(n) { requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (n-prev)/1000)); prev = n; if (api.sleep || api.stop || !beast) return; frame(api.paused ? 0 : dt); })(prev);
