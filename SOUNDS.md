@@ -3,6 +3,9 @@
 Every sound on this site is a CC0 (public domain) recording, cut and layered for this page. None of them is a Minecraft file. In the game, the mod uses the sounds that Minecraft already has.
 
 - `big-scary-troll-sounds/troll-roars_0.ogg` from OpenGameArt pack [big-scary-troll-sounds](https://opengameart.org/content/big-scary-troll-sounds)
+- `crow-caw/crow_caw.wav` from OpenGameArt pack [crow-caw](https://opengameart.org/content/crow-caw)
+- `Superpowers/western-fps-2d/raven-2.opus` from [EternityForest/Free-SFX](https://github.com/EternityForest/Free-SFX)
+- `corpora/oculus-audio-pack/ogg/BIRDFowl_Chicken_OS_01.ogg` from the same audio pack as the horse and sheep recordings
 - `horse-trotting/Trot.ogg` from OpenGameArt pack [horse-trotting](https://opengameart.org/content/horse-trotting)
 - `solo-seagull-sound-effects/Seagull Death 1.wav` from OpenGameArt pack [solo-seagull-sound-effects](https://opengameart.org/content/solo-seagull-sound-effects)
 - `dog-snarl-grunt-grumble/dog_0/dog/dog-snarl.flac` from OpenGameArt pack [dog-snarl-grunt-grumble](https://opengameart.org/content/dog-snarl-grunt-grumble)
@@ -76,3 +79,19 @@ Every sound on this site is a CC0 (public domain) recording, cut and layered for
 - [Fire Crackling 01.wav](http://www.freesound.org/people/kingsrow/sounds/181563/) by kingsrow
 - [roaring wind.aiff](http://www.freesound.org/people/klangfabrik/sounds/117773/) by klangfabrik
 - [Bulls and cows in a field in Missouri, USA.](http://www.freesound.org/people/felix.blume/sounds/202795/) by felix.blume
+- `sounds/plinkfx/creature/roar-1.ogg` from [Robj1925/free-sfx-library](https://github.com/Robj1925/free-sfx-library)
+- `sounds/plinkfx/creature/roar-2.ogg` from [Robj1925/free-sfx-library](https://github.com/Robj1925/free-sfx-library)
+- `sounds/plinkfx/creature/roar-3.ogg` from [Robj1925/free-sfx-library](https://github.com/Robj1925/free-sfx-library)
+- `demon-voice/all_demon_lord_audio_files_0/DL DEMON GROWL 1.wav` from OpenGameArt pack [demon-voice](https://opengameart.org/content/demon-voice)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-SandL1.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-SandL2.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-SandL3.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-SandR1.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-SandR2.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-SandR3.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneL1.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneL2.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneL3.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneR1.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneR2.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
+- `fantozzis-footsteps-grasssand-stone/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneR3.ogg` from OpenGameArt pack [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)
