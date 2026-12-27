@@ -23,9 +23,24 @@ function boxGeo(c, piv, TW, TH) {
 }
 // "folha.webp#x,y,w,h" e um pedaco de uma folha: uma imagem so para todos os materiais de uma armadura
 const sheets = {}; function cut(uri, onload) {
-  const [u, r] = uri.split('#'), [x, y, w, h] = r.split(',').map(Number), c = document.createElement('canvas'), t = new THREE.Texture(c); c.width = w; c.height = h; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  const i = sheets[u] || (sheets[u] = new Promise((ok, no) => { const e = new Image(); e.onload = () => ok(e); e.onerror = no; e.src = u; })); i.then(e => { c.getContext('2d').drawImage(e, x, y, w, h, 0, 0, w, h); t.needsUpdate = true; if (onload) onload(t); }).catch(() => { delete sheets[u]; }); return t; }
+  const [u, r] = uri.split('#'), [x, y, w, h] = r.split(',').map(Number), c = document.createElement('canvas'), t = new THREE.Texture(c); c.width = w; c.height = h; c.complete = false; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  const i = sheets[u] || (sheets[u] = new Promise((ok, no) => { const e = new Image(); e.onload = () => ok(e); e.onerror = no; e.src = u; })); i.then(e => { c.getContext('2d').drawImage(e, x, y, w, h, 0, 0, w, h); c.complete = true; t.needsUpdate = true; if (onload) onload(t); }).catch(() => { delete sheets[u]; }); return t; }
 function tex(uri, onload) { if (/#[\d,]+$/.test(uri)) return cut(uri, onload); const t = new THREE.TextureLoader().load(uri, onload); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
+// componentes na armadura: a folha de zonas diz o que e tira, pano, borda, cravo, ponta e gema; aqui cada uma recebe a cor do que foi colocado
+const pixels = {}, pix = uri => pixels[uri] || (pixels[uri] = new Promise((ok, no) => { const [u, r] = uri.startsWith('data:') ? [uri] : uri.split('#'), i = new Image(); i.onload = () => { const [x, y, w, h] = r ? r.split(',').map(Number) : [0, 0, i.width, i.height], c = document.createElement('canvas'), X = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h; X.drawImage(i, x, y, w, h, 0, 0, w, h); ok(X.getImageData(0, 0, w, h)); }; i.onerror = no; i.src = u; }));
+const rgb = h => [1, 3, 5].map(i => parseInt((h[0] === '#' ? h : '#'+h).slice(i, i+2), 16)), GEMS = { diamond: ['#1f8584','#6bdacd','#e4fffb'], quartz: ['#b3a69c','#ece6df','#ffffff'], redstone: ['#7a0a08','#dc2a1c','#ff8a6a'], slime: ['#4c8a40','#6fb85c','#c8f5b4'], golden_apple: ['#b27a1f','#f4d054','#fff2b0'] };
+function dress(map, zones, sel, glow) {
+  const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; const up = sel.up || {}, R = MOD.ramp;
+  Promise.all([pix(map), pix(zones)]).then(([a, z]) => { c.width = a.width; c.height = a.height; const o = new ImageData(new Uint8ClampedArray(a.data), a.width, a.height), d = o.data, Z = z.data, f = R[sel.frame], l = R[sel.lining];
+    for (let i = 0; i < d.length; i += 4) { if (!Z[i+3]) continue; const k = Math.round(Z[i]/20), q = Math.round(Z[i+1]/50), n = Math.round(Z[i+2]/60); let h = null, lit = false;
+      if (k === 4 && up.diamond >= n) { h = GEMS.diamond[q > 1 ? 2 : 1]; lit = q > 1; } else if (k === 5 && up.quartz >= n) h = GEMS.quartz[Math.min(2, q+1)]; else if (k === 6 && up.redstone) { h = GEMS.redstone[Math.min(2, q-1+(up.redstone > 2))]; lit = true; } else if (k === 7 && up.slime) h = GEMS.slime[Math.min(2, q)]; else if (k === 8 && up.golden_apple) h = GEMS.golden_apple[1+(i/4 % 3 === 0)];
+      else if (f && (k === 1 || k === 4 || k === 5 || k === 7 || k === 8)) h = f[Math.min(4, q+1)]; else if (l && k === 2) h = l[Math.min(4, q+(sel.lining === 'string' ? 1 : 0))]; else if (l && k === 3) h = l[q+1];
+      if (glow) { if (lit) { [d[i], d[i+1], d[i+2]] = rgb(h); d[i+3] = 255; } } else if (h) [d[i], d[i+1], d[i+2]] = rgb(h); }
+    c.getContext('2d').putImageData(o, 0, 0); t.needsUpdate = true; });
+  return t;
+}
+// modulo que falta: sombra cinza no lugar dele, e dourada quando escolhido
+const HOLO = new THREE.MeshBasicMaterial({ color: 0x6a6a6a, transparent: true, opacity: .42, depthWrite: false }), HOLO_ON = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .8, depthWrite: false });
 const PARTS = { head: 'head horn fang jaw palp', legs: 'leg thigh shin meta foot arm hand claw pinch tent', tail: 'tail sting wing fin flip fluke' };
 const partOf = b => { for (const p in PARTS) if (PARTS[p].split(' ').some(q => b.startsWith(q))) return p; return 'body'; };
 class Beast {
@@ -52,9 +67,9 @@ class Beast {
   armor(sel, onload) {
     if (!sel || typeof sel === 'string') sel = { head: sel, body: sel, legs: sel, tail: sel };
     this.arm.forEach(m => { m.parent.remove(m); m.geometry.dispose(); }); this.arm = []; for (const k in this.am || {}) this.am[k].dispose(); this.am = {};
-    for (const h of ['chamfron','helm','collar']) if (this.bones[h]) this.bones[h].g.visible = !(h === 'collar' ? sel.body : sel.head);
-    const A = this.data.armor, D = A.geo.description, mat = k => this.am[k] || (this.am[k] = new THREE.MeshLambertMaterial({ map: tex(A.tex[k], onload), emissive: 0x6a6a6a, emissiveMap: tex(A.glow[k], onload), alphaTest: .5, side: THREE.DoubleSide }));
-    for (const b of A.geo.bones) { const B = this.bones[b.name], kind = sel[partOf(b.name)]; if (!kind) continue; for (const c of b.cubes || []) { let q = B.piv; const m = new THREE.Mesh(boxGeo(c, c.rotation ? [-c.pivot[0], c.pivot[1], c.pivot[2]] : q, D.texture_width, D.texture_height), mat(kind));
+    for (const h of ['chamfron','helm','collar']) if (this.bones[h]) this.bones[h].g.visible = !(sel.mods ? Object.values(sel.mods).some(Boolean) : h === 'collar' ? sel.body : sel.head);
+    const A = this.data.armor, D = A.geo.description, plus = A.zones && (sel.frame || sel.lining || sel.up), get = (u, g) => plus ? dress(u, A.zones, sel, g) : tex(u, onload), mat = k => this.am[k] || (this.am[k] = new THREE.MeshLambertMaterial({ map: get(A.tex[k]), emissive: 0x6a6a6a, emissiveMap: get(A.glow[k], true), alphaTest: .5, side: THREE.DoubleSide }));
+    for (const b of A.geo.bones) { const B = this.bones[b.name], part = sel[partOf(b.name)]; if (!part && !sel.mods) continue; let ci = -1; for (const c of b.cubes || []) { const mod = ((A.mods || {})[b.name] || [])[++ci], kind = sel.mods ? sel.mods[mod] : part; let q = B.piv; const m = new THREE.Mesh(boxGeo(c, c.rotation ? [-c.pivot[0], c.pivot[1], c.pivot[2]] : q, D.texture_width, D.texture_height), kind ? mat(kind) : HOLO); m.userData.mod = mod; if (!kind) { m.visible = false; m.userData.holo = true; }
       if (c.rotation) { m.rotation.order = 'ZYX'; m.rotation.set(-c.rotation[0]*R, -c.rotation[1]*R, c.rotation[2]*R); m.position.set(-c.pivot[0]-q[0], c.pivot[1]-q[1], c.pivot[2]-q[2]); } B.g.add(m); this.arm.push(m); } }
   }
   sample(anim, t) {
