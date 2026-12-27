@@ -191,3 +191,6 @@ try { window.Stage = makeStage($('stage')); { let q = 0; Stage.onpic = () => { i
 const seen = {}; const io = new IntersectionObserver(es => { for (const e of es) seen[e.target.id] = e.intersectionRatio; const t = (seen.stage2 || 0) > .25; if (window.Stage) { if (t !== place.t) { place.t = t; place(t); } Stage.sleep = !((seen.stage || 0) > .02 || t); } }, { threshold: [0, .03, .26, .6] }); io.observe($('stage')); io.observe($('stage2')); place.t = false;
 window.UI = { pick, kind, T, draw };
 })();
+
+// video: so fala com o YouTube depois do clique
+{ const b = document.querySelector('#vplay'); b.onclick = () => { const f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/'+b.dataset.v+'?autoplay=1&rel=0&hl='+document.documentElement.dataset.s; f.title = b.getAttribute('aria-label'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; b.replaceWith(f); f.focus(); }; }
