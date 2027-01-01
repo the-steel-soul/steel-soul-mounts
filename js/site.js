@@ -194,3 +194,7 @@ window.UI = { pick, kind, T, draw };
 
 // video: so fala com o YouTube depois do clique
 { const b = document.querySelector('#vplay'); b.onclick = () => { const f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/'+b.dataset.v+'?autoplay=1&rel=0&hl='+document.documentElement.dataset.s; f.title = b.getAttribute('aria-label'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; b.replaceWith(f); f.focus(); }; }
+/* videos curtos: so carregam e tocam quando aparecem; toque para pausar */
+{ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, go = v => { if (!v.src) v.src = v.dataset.clip; v.play().catch(() => { v.controls = true; }); };
+  const o = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { if (!calm && !v.dataset.off) go(v); } else v.pause(); }), { threshold: .35 });
+  document.querySelectorAll('video[data-clip]').forEach(v => { o.observe(v); v.onclick = () => { if (v.paused) { delete v.dataset.off; go(v); } else { v.dataset.off = 1; v.pause(); } }; }); }
